@@ -1,0 +1,87 @@
+import { cookies } from "next/headers";
+import { SessionUser } from "@/types";
+
+const COOKIE_NAME = "fi_session";
+const SECRET = process.env.AUTH_SECRET || "fi_default_secret_fallback_key_2026";
+
+async function getCryptoKey(): Promise<CryptoKey> {
+  const enc = new TextEncoder();
+  return crypto.subtle.importKey(
+    "raw",
+    enc.encode(SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+}
+
+export async function createSessionToken(user: SessionUser): Promise<string> {
+  const payload = JSON.stringify({
+    ...user,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
+  });
+  const enc = new TextEncoder();
+  const data = enc.encode(payload);
+  const key = await getCryptoKey();
+  const signature = await crypto.subtle.sign("HMAC", key, data);
+  const sigHex = Array.from(new Uint8Array(signature))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const b64Payload = Buffer.from(payload).toString("base64url");
+  return `${b64Payload}.${sigHex}`;
+}
+
+export async function verifySessionToken(token: string): Promise<SessionUser | null> {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+    const [b64Payload, sigHex] = parts;
+    const payloadStr = Buffer.from(b64Payload, "base64url").toString("utf-8");
+    const enc = new TextEncoder();
+    const data = enc.encode(payloadStr);
+
+    const sigBytes = new Uint8Array(
+      sigHex.match(/.{1,2}/g)?.map((byte) => parseInt(byte, 16)) || []
+    );
+
+    const key = await getCryptoKey();
+    const valid = await crypto.subtle.verify("HMAC", key, sigBytes, data);
+    if (!valid) return null;
+
+    const parsed = JSON.parse(payloadStr);
+    if (parsed.exp && parsed.exp < Date.now()) return null;
+
+    return {
+      id: parsed.id,
+      name: parsed.name,
+      email: parsed.email,
+      role: parsed.role,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getSessionUser(): Promise<SessionUser | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (!token) return null;
+  return verifySessionToken(token);
+}
+
+export async function setSessionCookie(user: SessionUser) {
+  const cookieStore = await cookies();
+  const token = await createSessionToken(user);
+  cookieStore.set(COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 7 * 24 * 60 * 60, // 7 days
+  });
+}
+
+export async function clearSessionCookie() {
+  const cookieStore = await cookies();
+  cookieStore.delete(COOKIE_NAME);
+}

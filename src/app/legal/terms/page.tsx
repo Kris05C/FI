@@ -1,0 +1,47 @@
+import React from "react";
+import Link from "next/link";
+
+export default function TermsOfServicePage() {
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+      <div>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          Terms of Service
+        </h1>
+        <p className="text-sm text-slate-400 mt-2">
+          Effective Date: October 27, 2026 • Platform: FI
+        </p>
+      </div>
+
+      <div className="prose prose-invert max-w-none text-sm text-slate-300 space-y-6 leading-relaxed">
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-white">1. Agreement to Terms</h2>
+          <p>
+            By accessing or using FI (operated by Krishna Sharma, contact: <code>chaurasiyakrishn05@gmail.com</code>), you agree to be bound by these Terms of Service. If you disagree with any part of the terms, you may not access the platform.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-white">2. User Accounts & Security</h2>
+          <p>
+            You are responsible for safeguarding the credentials you use to access your FI account. You must notify us immediately upon becoming aware of any breach of security or unauthorized use.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-white">3. Intellectual Property & Course Materials</h2>
+          <p>
+            Course videos, curricula, code snippets, and exercise materials provided on FI are the exclusive intellectual property of FI and its instructors. Commercial redistribution, scraping, or public hosting of private lesson media is strictly prohibited.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-white">4. AI Subscription Fair Use</h2>
+          <p>
+            Subscribers receive monthly interaction quotas according to their selected tier. Automated exploitation, token resale, or sending prompts containing malicious exploits, unauthorized personal data, or harmful instructions will result in immediate termination without refund.
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}

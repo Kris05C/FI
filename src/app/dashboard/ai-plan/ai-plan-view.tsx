@@ -1,0 +1,316 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { formatPaise, formatDate } from "@/lib/formatters";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Modal } from "@/components/ui/modal";
+import {
+  Sparkles,
+  Zap,
+  Cpu,
+  AlertTriangle,
+  CheckCircle2,
+  Send,
+  Terminal,
+  ShieldCheck,
+} from "lucide-react";
+
+export function AIPlanView({
+  subscription,
+  unitsUsed,
+  quotaLimit,
+}: {
+  subscription: any;
+  unitsUsed: number;
+  quotaLimit: number;
+}) {
+  const router = useRouter();
+  const [currentUsage, setCurrentUsage] = useState(unitsUsed);
+  const [prompt, setPrompt] = useState("");
+  const [aiOutput, setAiOutput] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [canceling, setCanceling] = useState(false);
+  const [canceled, setCanceled] = useState(
+    subscription?.cancelAtPeriodEnd || false
+  );
+
+  const plan = subscription?.plan;
+  const percent = Math.min(100, Math.round((currentUsage / quotaLimit) * 100));
+
+  const handleRunAICall = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!prompt.trim()) return;
+
+    setSubmitting(true);
+    setChatError(null);
+
+    try {
+      const res = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt,
+          service: "CODE_REVIEW",
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "AI call rejected");
+      }
+
+      setAiOutput(data.text);
+      setCurrentUsage((prev) => prev + 1);
+    } catch (err: any) {
+      setChatError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelSubscription = async () => {
+    if (!subscription) return;
+    setCanceling(true);
+
+    try {
+      const res = await fetch("/api/subscriptions/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subscriptionId: subscription.id }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        setCanceled(true);
+        setCancelModalOpen(false);
+        router.refresh();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setCanceling(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          My AI Plan & Quota Meter
+        </h1>
+        <p className="text-sm text-slate-400 mt-1">
+          Monitor your server-enforced AI interaction quotas, manage recurring renewals, and run live companion sessions.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Active Plan Card (1 col) */}
+        <Card className="lg:col-span-1 border-indigo-500/30">
+          <CardHeader>
+            <div className="flex justify-between items-start">
+              <div>
+                <span className="text-xs uppercase font-semibold text-indigo-400 tracking-wider">
+                  Active Subscription
+                </span>
+                <CardTitle className="text-xl mt-1">
+                  {plan ? plan.name : "Free Explorer"}
+                </CardTitle>
+              </div>
+              <Badge variant={canceled ? "warning" : "success"}>
+                {canceled ? "Cancels at Period End" : "Active & Auto-Renewing"}
+              </Badge>
+            </div>
+          </CardHeader>
+
+          <CardContent className="space-y-4 text-xs">
+            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
+              <div className="flex justify-between text-slate-400">
+                <span>Billing Interval</span>
+                <span className="font-semibold text-white">
+                  {subscription ? subscription.interval : "Monthly"}
+                </span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>Next Renewal / Period End</span>
+                <span className="font-semibold text-white">
+                  {subscription
+                    ? formatDate(subscription.currentPeriodEnd)
+                    : "No renewal"}
+                </span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>Recurring Amount</span>
+                <span className="font-semibold text-white">
+                  {plan
+                    ? formatPaise(
+                        subscription?.interval === "YEARLY"
+                          ? plan.yearlyPricePaise
+                          : plan.monthlyPricePaise
+                      )
+                    : "₹0"}
+                </span>
+              </div>
+            </div>
+
+            {/* Quota Meter */}
+            <div className="space-y-2 pt-2">
+              <div className="flex justify-between font-semibold">
+                <span className="text-slate-300">Monthly Usage</span>
+                <span className="text-indigo-400">
+                  {currentUsage} / {quotaLimit} units ({percent}%)
+                </span>
+              </div>
+              <div className="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+                <div
+                  className={`h-3 rounded-full transition-all duration-500 ${
+                    percent > 85 ? "bg-rose-500" : percent > 60 ? "bg-amber-500" : "bg-indigo-500"
+                  }`}
+                  style={{ width: `${Math.max(4, percent)}%` }}
+                />
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Server-side limits prevent unexpected charges. Unused units do not roll over.
+              </p>
+            </div>
+          </CardContent>
+
+          <CardFooter className="pt-4 border-t border-slate-800 flex flex-col gap-2">
+            <Link href="/pricing" className="w-full">
+              <Button variant="outline" size="sm" className="w-full">
+                Upgrade / Switch Plan
+              </Button>
+            </Link>
+
+            {subscription && !canceled && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
+                onClick={() => setCancelModalOpen(true)}
+              >
+                Cancel Subscription
+              </Button>
+            )}
+          </CardFooter>
+        </Card>
+
+        {/* Live Interactive AI Console (2 cols) */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <div className="flex items-center space-x-2">
+              <Terminal className="w-5 h-5 text-indigo-400" />
+              <div>
+                <CardTitle className="text-base">
+                  Interactive AI Code Companion Console
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Runs queries directly against the metered server gateway.
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            {chatError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-400 flex items-center">
+                <AlertTriangle className="w-4 h-4 mr-2 shrink-0" />
+                <span>{chatError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleRunAICall} className="space-y-3">
+              <textarea
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                rows={3}
+                placeholder="Ask an architectural question, request code optimization, or debug a Next.js / TypeScript snippet..."
+                className="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+
+              <div className="flex justify-between items-center">
+                <span className="text-[11px] text-slate-500">
+                  Consumes 1 unit per analysis call
+                </span>
+                <Button
+                  type="submit"
+                  size="sm"
+                  loading={submitting}
+                  disabled={!prompt.trim()}
+                >
+                  <Send className="w-3.5 h-3.5 mr-1.5" />
+                  Run AI Analysis
+                </Button>
+              </div>
+            </form>
+
+            {/* Response Console */}
+            {aiOutput && (
+              <div className="mt-4 p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
+                <div className="flex items-center justify-between text-xs text-indigo-400 font-semibold border-b border-slate-800 pb-2">
+                  <span className="flex items-center">
+                    <Sparkles className="w-3.5 h-3.5 mr-1" />
+                    AI Companion Response
+                  </span>
+                  <Badge variant="brand">Verified Safe Adapter</Badge>
+                </div>
+                <div className="text-xs sm:text-sm text-slate-300 font-mono whitespace-pre-wrap leading-relaxed pt-1">
+                  {aiOutput}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Cancellation Modal */}
+      <Modal
+        isOpen={cancelModalOpen}
+        onClose={() => setCancelModalOpen(false)}
+        title="Confirm Subscription Cancellation"
+        description="Please review what happens when you cancel your subscription."
+      >
+        <div className="space-y-4 text-xs text-slate-300">
+          <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl space-y-2 text-amber-300">
+            <div className="font-semibold flex items-center">
+              <AlertTriangle className="w-4 h-4 mr-1.5 shrink-0" />
+              Access remains until period end
+            </div>
+            <p className="text-[11px]">
+              Canceling stops all future renewals. You will retain complete access to your included AI tokens and course tools until{" "}
+              <strong>{subscription ? formatDate(subscription.currentPeriodEnd) : "end of billing cycle"}</strong>.
+            </p>
+          </div>
+
+          <p className="text-slate-400">
+            Note: If you are seeking a refund for a recent duplicate charge, please visit the Refund Centre instead.
+          </p>
+
+          <div className="flex justify-end space-x-2 pt-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCancelModalOpen(false)}
+            >
+              Keep Subscription
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              loading={canceling}
+              onClick={handleCancelSubscription}
+            >
+              Confirm Cancellation
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

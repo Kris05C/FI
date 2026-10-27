@@ -1,0 +1,327 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                String            @id @default(cuid())
+  email             String            @unique
+  name              String
+  passwordHash      String
+  role              String            @default("LEARNER") // LEARNER | CONTENT_MANAGER | ADMIN
+  avatarUrl         String?
+  emailVerifiedAt   DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  enrolments        Enrolment[]
+  orders            Order[]
+  subscriptions     Subscription[]
+  usageRecords      UsageRecord[]
+  refundRequests    RefundRequest[]
+  supportTickets    SupportTicket[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+
+  @@index([email])
+}
+
+model Course {
+  id                 String       @id @default(cuid())
+  slug               String       @unique
+  title              String
+  subtitle           String
+  description        String
+  category           String
+  level              String       // BEGINNER | INTERMEDIATE | ADVANCED
+  durationHours      Int          @default(10)
+  pricePaise         Int          // Integer paise (e.g. 499900 = ₹4,999.00)
+  originalPricePaise Int          // Original price for discount display
+  thumbnailUrl       String
+  instructorName     String
+  instructorRole     String
+  instructorBio      String?
+  published          Boolean      @default(true)
+  refundWindowDays   Int          @default(14)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  modules            Module[]
+  enrolments         Enrolment[]
+  orderItems         OrderItem[]
+
+  @@index([slug])
+  @@index([category])
+}
+
+model Module {
+  id          String   @id @default(cuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  orderIndex  Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lessons     Lesson[]
+
+  @@index([courseId])
+}
+
+model Lesson {
+  id              String           @id @default(cuid())
+  moduleId        String
+  module          Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title           String
+  durationMinutes Int              @default(15)
+  previewable     Boolean          @default(false)
+  videoUrl        String?
+  contentMarkdown String?
+  orderIndex      Int
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  progressList    LessonProgress[]
+
+  @@index([moduleId])
+}
+
+model Enrolment {
+  id             String           @id @default(cuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  enrolledAt     DateTime         @default(now())
+  completedAt    DateTime?
+  progressRate   Int              @default(0) // 0 to 100 percent
+
+  progress       LessonProgress[]
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+}
+
+model LessonProgress {
+  id           String    @id @default(cuid())
+  enrolmentId  String
+  enrolment    Enrolment @relation(fields: [enrolmentId], references: [id], onDelete: Cascade)
+  lessonId     String
+  lesson       Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completed    Boolean   @default(false)
+  completedAt  DateTime?
+
+  @@unique([enrolmentId, lessonId])
+  @@index([enrolmentId])
+}
+
+model Plan {
+  id                 String         @id @default(cuid())
+  slug               String         @unique // free | starter | pro | team
+  name               String
+  description        String
+  monthlyPricePaise  Int            // e.g. 0, 99900, 249900, 799900
+  yearlyPricePaise   Int            // e.g. 0, 999000, 2499000, 7999000
+  monthlyQuotaUnits  Int            // e.g. 100, 1000, 5000, 25000
+  featuresJson       String         // JSON string of feature strings
+  popular            Boolean        @default(false)
+  active             Boolean        @default(true)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  subscriptions      Subscription[]
+  orderItems         OrderItem[]
+}
+
+model Subscription {
+  id                    String        @id @default(cuid())
+  userId                String
+  user                  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId                String
+  plan                  Plan          @relation(fields: [planId], references: [id], onDelete: Cascade)
+  interval              String        @default("MONTHLY") // MONTHLY | YEARLY
+  status                String        @default("ACTIVE") // ACTIVE | PAST_DUE | CANCELED
+  currentPeriodStart    DateTime      @default(now())
+  currentPeriodEnd      DateTime
+  cancelAtPeriodEnd     Boolean       @default(false)
+  canceledAt            DateTime?
+  providerSubId         String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  usageRecords          UsageRecord[]
+
+  @@index([userId])
+  @@index([planId])
+}
+
+model UsageRecord {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId  String?
+  subscription    Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  serviceName     String        // e.g. "AI_CODE_ANALYSIS", "AI_CHAT_QUERY"
+  unitsConsumed   Int           @default(1)
+  timestamp       DateTime      @default(now())
+
+  @@index([userId])
+  @@index([subscriptionId])
+}
+
+model Order {
+  id                  String          @id @default(cuid())
+  publicOrderId       String          @unique // e.g. "ORD-2026-94812"
+  userId              String
+  user                User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemType            String          // COURSE | PLAN_SUBSCRIPTION
+  currency            String          @default("INR")
+  grossAmountPaise    Int             // Total customer charged
+  taxAmountPaise      Int             @default(0) // 18% GST where applicable
+  netAmountPaise      Int             // Amount excluding taxes
+  refundedAmountPaise Int             @default(0) // Total refunded so far
+  status              String          @default("PENDING") // PENDING | COMPLETED | FAILED | REFUNDED | PARTIALLY_REFUNDED
+  isDemo              Boolean         @default(true) // DEMO — NOT A REAL TRANSACTION
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  items               OrderItem[]
+  payments            Payment[]
+  refundRequests      RefundRequest[]
+
+  @@index([publicOrderId])
+  @@index([userId])
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courseId    String?
+  course      Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  planId      String?
+  plan        Plan?    @relation(fields: [planId], references: [id], onDelete: SetNull)
+  title       String
+  pricePaise  Int
+  createdAt   DateTime @default(now())
+
+  @@index([orderId])
+}
+
+model Payment {
+  id                  String   @id @default(cuid())
+  orderId             String
+  order               Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider            String   // RAZORPAY | PHONEPE | DEMO_SANDBOX
+  providerPaymentId   String?  // Internal reference only
+  paymentMethod       String   // UPI | CARD | NETBANKING
+  maskedReference     String   // e.g. "user***@okaxis" or "•••• 4242"
+  status              String   @default("SUCCESS") // SUCCESS | FAILED
+  signatureVerified   Boolean  @default(true)
+  capturedAt          DateTime @default(now())
+
+  @@index([orderId])
+}
+
+model RefundRequest {
+  id                  String              @id @default(cuid())
+  publicRefundId      String              @unique // e.g. "REF-2026-1049"
+  orderId             String
+  order               Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId              String
+  user                User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountPaise         Int                 // Amount requested for refund
+  reason              String              // Dropdown reason
+  details             String?             // Additional explanations
+  status              String              @default("requested") // requested | under_review | approved | processing | partially_refunded | refunded | rejected | failed
+  reviewNotes         String?
+  reviewedByUserId    String?
+  reviewedAt          DateTime?
+  completedAt         DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  transactions        RefundTransaction[]
+
+  @@index([publicRefundId])
+  @@index([orderId])
+  @@index([userId])
+}
+
+model RefundTransaction {
+  id                  String        @id @default(cuid())
+  refundRequestId     String
+  refundRequest       RefundRequest @relation(fields: [refundRequestId], references: [id], onDelete: Cascade)
+  providerRefundId    String?
+  amountPaise         Int
+  idempotencyKey      String        @unique
+  status              String        // INITIATED | COMPLETED | FAILED
+  rawResponseSafe     String?       // Anonymized/masked safe JSON payload
+  createdAt           DateTime      @default(now())
+
+  @@index([refundRequestId])
+  @@index([idempotencyKey])
+}
+
+model SupportTicket {
+  id            String   @id @default(cuid())
+  publicTicketId String  @unique // e.g. "TICK-8392"
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name          String
+  email         String
+  category      String   // BILLING | REFUND | COURSE_CONTENT | TECHNICAL
+  subject       String
+  message       String
+  status        String   @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED | CLOSED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([publicTicketId])
+  @@index([email])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   // PURCHASE | PAYMENT_FAILURE | RENEWAL | CANCELLATION | REFUND_UPDATE | SYSTEM
+  read      Boolean  @default(false)
+  linkUrl   String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String   // COURSE_UPDATE | PLAN_UPDATE | REFUND_APPROVE | REFUND_REJECT | USER_ROLE_CHANGE
+  resource   String   // Course, Order, RefundRequest, User
+  targetId   String?
+  details    String   // JSON string of safe diff or metadata
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId])
+  @@index([action])
+}
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  provider    String   // RAZORPAY | PHONEPE
+  eventId     String   @unique
+  eventType   String   // payment.captured | refund.processed | subscription.charged
+  processed   Boolean  @default(false)
+  receivedAt  DateTime @default(now())
+
+  @@index([eventId])
+}
