@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
+import { formatPaise } from "@/lib/formatters";
+import { sendRefundRequestAlertEmail } from "@/lib/email/mailer";
 
 export async function POST(req: NextRequest) {
   try {
@@ -75,11 +77,42 @@ export async function POST(req: NextRequest) {
       data: {
         userId: user.id,
         title: "Refund Request Submitted",
-        message: `Your refund request ${publicRefundId} for ${order.publicOrderId} has been received and will be triaged within 24-48 business hours.`,
+        message: `Your refund request ${publicRefundId} for ${order.publicOrderId} has been received and routed to our finance desk.`,
         type: "REFUND_UPDATE",
         linkUrl: "/dashboard/refunds",
       },
     });
+
+    // 4. Notify Admins in-app + CEO & CFO via email (non-blocking)
+    const adminUsers = await prisma.user.findMany({
+      where: { role: "ADMIN" },
+      select: { id: true },
+    });
+    if (adminUsers.length > 0) {
+      await prisma.notification.createMany({
+        data: adminUsers
+          .filter((a) => a.id !== user.id)
+          .map((admin) => ({
+            userId: admin.id,
+            title: "New Refund Request",
+            message: `${publicRefundId} (${formatPaise(order.grossAmountPaise)}) submitted by ${user.name}.`,
+            type: "REFUND_UPDATE",
+            linkUrl: "/admin/refunds",
+          })),
+      });
+    }
+
+    sendRefundRequestAlertEmail({
+      refundId: publicRefundId,
+      orderId: order.publicOrderId,
+      customerName: user.name,
+      customerEmail: user.email,
+      amountFormatted: formatPaise(order.grossAmountPaise),
+      reason,
+      details,
+    }).catch((err) =>
+      console.error("[Refund Request] Executive alert email error:", err)
+    );
 
     return NextResponse.json({
       success: true,
@@ -89,7 +122,7 @@ export async function POST(req: NextRequest) {
         status: refundRequest.status,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Refund request error:", error);
     return NextResponse.json(
       { error: "Failed to submit refund request" },

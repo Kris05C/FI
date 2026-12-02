@@ -1,6 +1,6 @@
 # FI — Full-Stack Learning & AI Subscription Platform
 
-> **Founder & CEO**: Krishna Sharma (`chaurasiyakrishn05@gmail.com`)  
+> **Founder & CEO**: Krishna Chaurasiya (`chaurasiyakrishn05@gmail.com` • `+91 7559315089`)
 > **Brand**: FI
 
 FI is an enterprise-grade, responsive technology-learning and recurring AI-subscription platform built with Next.js 15, TypeScript, Tailwind CSS, Prisma ORM, and modular payment/AI gateways.

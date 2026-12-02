@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { processAICall } from "@/lib/ai/gateway";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,15 +10,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const rl = checkRateLimit(`ai:${user.id}`, 20, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded for AI Companion. Please pause for a moment." },
+        { status: 429 }
+      );
+    }
+
     const { prompt, service = "CODE_REVIEW" } = await req.json();
-    if (!prompt) {
+    if (!prompt || typeof prompt !== "string" || !prompt.trim()) {
       return NextResponse.json({ error: "Prompt is required" }, { status: 400 });
+    }
+
+    if (prompt.length > 4000) {
+      return NextResponse.json(
+        { error: "Prompt exceeds maximum length of 4,000 characters" },
+        { status: 400 }
+      );
     }
 
     const result = await processAICall({
       userId: user.id,
       service,
-      prompt,
+      prompt: prompt.trim(),
     });
 
     if (!result.success) {

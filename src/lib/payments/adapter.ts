@@ -38,17 +38,39 @@ export interface RefundResult {
 
 export interface IPaymentAdapter {
   name: string;
+  isSandbox: boolean;
   createOrder(params: CreateOrderParams): Promise<OrderResult>;
   verifyPaymentSignature(params: VerifyPaymentParams): Promise<boolean>;
   initiateRefund(params: InitiateRefundParams): Promise<RefundResult>;
 }
 
+function timingSafeHexEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 /**
- * Sandboxed In-Memory & Demo Adapter
- * Labels all outputs clearly: DEMO — NOT A REAL TRANSACTION
+ * Sandboxed Demo Payment Adapter
+ * Used only when PAYMENT_PROVIDER=DEMO_SANDBOX.
+ * Uses server-side HMAC-SHA256 signatures and flags all orders as DEMO.
  */
 export class DemoSandboxPaymentAdapter implements IPaymentAdapter {
   name = "DEMO_SANDBOX";
+  isSandbox = true;
+  private secret: string;
+
+  constructor(secret?: string) {
+    this.secret = secret || process.env.AUTH_SECRET || "fi_sandbox_hmac_secret";
+  }
+
+  signDemoPayment(providerOrderId: string, providerPaymentId: string): string {
+    return crypto
+      .createHmac("sha256", this.secret)
+      .update(`${providerOrderId}|${providerPaymentId}`)
+      .digest("hex");
+  }
 
   async createOrder(params: CreateOrderParams): Promise<OrderResult> {
     return {
@@ -61,8 +83,14 @@ export class DemoSandboxPaymentAdapter implements IPaymentAdapter {
   }
 
   async verifyPaymentSignature(params: VerifyPaymentParams): Promise<boolean> {
-    // In sandbox, any non-empty signature or test signature passes validation
-    return Boolean(params.providerPaymentId && params.providerOrderId);
+    if (!params.providerOrderId || !params.providerPaymentId || !params.signature) {
+      return false;
+    }
+    const expected = this.signDemoPayment(
+      params.providerOrderId,
+      params.providerPaymentId
+    );
+    return timingSafeHexEqual(expected, params.signature);
   }
 
   async initiateRefund(params: InitiateRefundParams): Promise<RefundResult> {
@@ -70,7 +98,7 @@ export class DemoSandboxPaymentAdapter implements IPaymentAdapter {
       providerRefundId: `demo_rfnd_${Date.now()}_${params.idempotencyKey.slice(0, 8)}`,
       amountPaise: params.amountPaise,
       status: "COMPLETED",
-      message: "DEMO: Sandbox refund simulated and settled successfully.",
+      message: "DEMO — Sandbox refund simulated and settled.",
     };
   }
 }
@@ -80,19 +108,31 @@ export class DemoSandboxPaymentAdapter implements IPaymentAdapter {
  */
 export class RazorpayPaymentAdapter implements IPaymentAdapter {
   name = "RAZORPAY";
+  isSandbox = false;
   private keyId: string;
   private keySecret: string;
 
   constructor(keyId: string, keySecret: string) {
     this.keyId = keyId;
     this.keySecret = keySecret;
+    this.isSandbox = keyId.startsWith("rzp_test_");
+  }
+
+  private assertConfigured() {
+    if (
+      !this.keyId ||
+      !this.keySecret ||
+      this.keyId.includes("placeholder") ||
+      this.keySecret.includes("placeholder")
+    ) {
+      throw new Error(
+        "Razorpay credentials are not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET or switch PAYMENT_PROVIDER=DEMO_SANDBOX for local testing."
+      );
+    }
   }
 
   async createOrder(params: CreateOrderParams): Promise<OrderResult> {
-    if (!this.keyId || !this.keySecret || this.keyId.includes("placeholder")) {
-      // Fallback to sandbox if real credentials are not supplied
-      return new DemoSandboxPaymentAdapter().createOrder(params);
-    }
+    this.assertConfigured();
 
     const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString("base64");
     const response = await fetch("https://api.razorpay.com/v1/orders", {
@@ -119,25 +159,21 @@ export class RazorpayPaymentAdapter implements IPaymentAdapter {
       amountPaise: data.amount,
       currency: data.currency,
       keyId: this.keyId,
-      sandbox: this.keyId.startsWith("rzp_test"),
+      sandbox: this.isSandbox,
     };
   }
 
   async verifyPaymentSignature(params: VerifyPaymentParams): Promise<boolean> {
-    if (!this.keySecret || this.keySecret.includes("placeholder")) {
-      return true; // Fallback during local testing
-    }
+    this.assertConfigured();
     const expectedSignature = crypto
       .createHmac("sha256", this.keySecret)
       .update(`${params.providerOrderId}|${params.providerPaymentId}`)
       .digest("hex");
-    return expectedSignature === params.signature;
+    return timingSafeHexEqual(expectedSignature, params.signature);
   }
 
   async initiateRefund(params: InitiateRefundParams): Promise<RefundResult> {
-    if (!this.keyId || !this.keySecret || this.keyId.includes("placeholder")) {
-      return new DemoSandboxPaymentAdapter().initiateRefund(params);
-    }
+    this.assertConfigured();
 
     const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString("base64");
     const response = await fetch(
@@ -175,13 +211,16 @@ export class RazorpayPaymentAdapter implements IPaymentAdapter {
   }
 }
 
-export function getPaymentAdapter(): IPaymentAdapter {
-  const provider = process.env.PAYMENT_PROVIDER || "DEMO_SANDBOX";
+export function getPaymentAdapter(providerOverride?: string): IPaymentAdapter {
+  const provider = (providerOverride || process.env.PAYMENT_PROVIDER || "DEMO_SANDBOX").toUpperCase();
   if (provider === "RAZORPAY") {
     return new RazorpayPaymentAdapter(
       process.env.RAZORPAY_KEY_ID || "",
       process.env.RAZORPAY_KEY_SECRET || ""
     );
   }
-  return new DemoSandboxPaymentAdapter();
+  if (provider === "DEMO_SANDBOX") {
+    return new DemoSandboxPaymentAdapter();
+  }
+  throw new Error(`Unsupported payment provider: ${provider}`);
 }

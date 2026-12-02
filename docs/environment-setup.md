@@ -29,8 +29,8 @@
    npx prisma db push
    npm run db:seed
    ```
-   This initializes `dev.db` with demo courses, subscriptions, orders, and users:
-   - **Admin Account**: `chaurasiyakrishn05@gmail.com` / `Password123!`
+   This initializes `dev.db` with the platform's seed courses, subscriptions, orders, and accounts:
+   - **Admin Account**: `chaurasiyakrishn05@gmail.com` / `Password123!` (Founder: Krishna Chaurasiya)
    - **Learner Account**: `learner@fi.local` / `Password123!`
    - **Content Manager**: `curriculum@fi.local` / `Password123!`
 
@@ -46,13 +46,14 @@
 |---|---|---|
 | `NEXT_PUBLIC_APP_URL` | Base application URL | `http://localhost:3000` |
 | `NEXT_PUBLIC_BRAND_NAME` | Platform brand name | `FI` |
-| `NEXT_PUBLIC_FOUNDER_NAME` | Founder name | `Krishna Sharma` |
+| `NEXT_PUBLIC_FOUNDER_NAME` | Founder name | `Krishna Chaurasiya` |
 | `NEXT_PUBLIC_FOUNDER_EMAIL` | Contact email | `chaurasiyakrishn05@gmail.com` |
+| `NEXT_PUBLIC_FOUNDER_PHONE` | Founder phone/contact | `+91 7559315089` |
 | `DATABASE_URL` | Relational database connection string | `file:./dev.db` (or PostgreSQL URL) |
 | `AUTH_SECRET` | Session secret for signing cookies | 32+ byte string |
-| `PAYMENT_PROVIDER` | Active adapter (`DEMO_SANDBOX` / `RAZORPAY` / `PHONEPE`) | `DEMO_SANDBOX` |
-| `RAZORPAY_KEY_ID` | Sandbox/Live Key ID | `rzp_test_...` |
-| `RAZORPAY_KEY_SECRET` | Sandbox/Live Secret | `rzp_secret_...` |
+| `PAYMENT_PROVIDER` | Active adapter (`RAZORPAY` / `PHONEPe`) | `RAZORPAY` |
+| `RAZORPAY_KEY_ID` | Merchant Key ID | `rzp_live_...` |
+| `RAZORPAY_KEY_SECRET` | Merchant secret | `rzp_secret_...` |
 | `RAZORPAY_WEBHOOK_SECRET` | Webhook verification secret | `secret_...` |
-| `AI_PROVIDER` | Active AI adapter (`GEMINI` / `OPENAI` / `MOCK`) | `MOCK` |
+| `AI_PROVIDER` | Active AI adapter (`GEMINI` / `OPENAI`) | `GEMINI` |
 | `AI_API_KEY` | Provider API key (server-side only) | Key string |

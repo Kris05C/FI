@@ -142,7 +142,7 @@ export function AdminRefundAction({
           <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-xs text-indigo-300 flex items-start space-x-2">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
-              This action generates an immutable audit record and updates the learner's order status to{" "}
+              This action generates an immutable audit record and updates the learner&apos;s order status to{" "}
               {actionType === "APPROVE" ? "REFUNDED" : "REJECTED"}.
             </span>
           </div>

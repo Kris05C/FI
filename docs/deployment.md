@@ -22,7 +22,7 @@ FI can be deployed to Vercel, AWS ECS, Google Cloud Run, or any standard contain
 
 ## Production Go-Live Checklist
 - [ ] Configure live `AUTH_SECRET` (min 32 bytes).
-- [ ] Replace demo payment keys with live merchant credentials (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`).
+- [ ] Configure live merchant credentials (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`).
 - [ ] Set `PAYMENT_PROVIDER="RAZORPAY"` (or `"PHONEPE"`).
 - [ ] Configure live webhook endpoints in merchant dashboard pointing to `https://your-domain.com/api/webhooks/payment`.
 - [ ] Set live AI provider keys (`GEMINI_API_KEY` or `OPENAI_API_KEY`) and verify monthly quota budget guardrails.

@@ -90,7 +90,7 @@ export default async function LessonPreviewPage({
         {/* Player / Content Viewer */}
         {canAccess ? (
           <div className="p-6 sm:p-10 space-y-6">
-            {/* Mock Video Frame */}
+            {/* Secure lesson player */}
             <div className="w-full aspect-video bg-slate-950 border border-slate-800 rounded-xl flex flex-col items-center justify-center p-8 text-center relative overflow-hidden group">
               <div className="w-16 h-16 rounded-full bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center text-indigo-400 mb-3 group-hover:scale-110 transition-transform">
                 <PlayCircle className="w-8 h-8" />

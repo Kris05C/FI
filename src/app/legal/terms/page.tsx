@@ -17,7 +17,7 @@ export default function TermsOfServicePage() {
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-white">1. Agreement to Terms</h2>
           <p>
-            By accessing or using FI (operated by Krishna Sharma, contact: <code>chaurasiyakrishn05@gmail.com</code>), you agree to be bound by these Terms of Service. If you disagree with any part of the terms, you may not access the platform.
+            By accessing or using FI (operated by Krishna Chaurasiya, contact: <code>chaurasiyakrishn05@gmail.com</code> / <code>+91 7559315089</code>), you agree to be bound by these Terms of Service. If you disagree with any part of the terms, you may not access the platform.
           </p>
         </section>
 

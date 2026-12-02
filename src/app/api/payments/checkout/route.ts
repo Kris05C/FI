@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
-import { getPaymentAdapter } from "@/lib/payments/adapter";
+import { getPaymentAdapter, DemoSandboxPaymentAdapter } from "@/lib/payments/adapter";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,27 +19,40 @@ export async function POST(req: NextRequest) {
       planId,
       interval = "MONTHLY",
       paymentMethod = "UPI",
-      maskedReference = "user***@okaxis",
     } = await req.json();
 
     if (!itemType || (itemType !== "COURSE" && itemType !== "PLAN_SUBSCRIPTION")) {
       return NextResponse.json({ error: "Invalid item type" }, { status: 400 });
     }
 
+    const safeMethod = paymentMethod === "CARD" ? "CARD" : "UPI";
+    const safeInterval = interval === "YEARLY" ? "YEARLY" : "MONTHLY";
+
     const randomSuffix = Math.floor(10000 + Math.random() * 90000);
     const publicOrderId = `ORD-${new Date().getFullYear()}-${randomSuffix}`;
     let grossAmountPaise = 0;
     let itemTitle = "";
 
-    // 1. Resolve Item & Pricing
+    // 1. Resolve Item & Pricing on Server (never trust client prices)
     if (itemType === "COURSE") {
       if (!courseId) {
         return NextResponse.json({ error: "courseId is required" }, { status: 400 });
       }
       const course = await prisma.course.findUnique({ where: { id: courseId } });
-      if (!course) {
+      if (!course || !course.published) {
         return NextResponse.json({ error: "Course not found" }, { status: 404 });
       }
+
+      const existingEnrolment = await prisma.enrolment.findUnique({
+        where: { userId_courseId: { userId: user.id, courseId: course.id } },
+      });
+      if (existingEnrolment) {
+        return NextResponse.json(
+          { error: "You are already enrolled in this course" },
+          { status: 409 }
+        );
+      }
+
       grossAmountPaise = course.pricePaise;
       itemTitle = course.title;
     } else {
@@ -47,19 +60,19 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "planId is required" }, { status: 400 });
       }
       const plan = await prisma.plan.findUnique({ where: { id: planId } });
-      if (!plan) {
+      if (!plan || !plan.active) {
         return NextResponse.json({ error: "Plan not found" }, { status: 404 });
       }
       grossAmountPaise =
-        interval === "YEARLY" ? plan.yearlyPricePaise : plan.monthlyPricePaise;
-      itemTitle = `${plan.name} (${interval === "YEARLY" ? "Annual" : "Monthly"})`;
+        safeInterval === "YEARLY" ? plan.yearlyPricePaise : plan.monthlyPricePaise;
+      itemTitle = `${plan.name} (${safeInterval === "YEARLY" ? "Annual" : "Monthly"})`;
     }
 
-    // 2. Financial Calculations (18% GST portion)
+    // 2. Financial Calculations (18% GST portion in integer paise)
     const taxAmountPaise = Math.round((grossAmountPaise * 18) / 118);
     const netAmountPaise = grossAmountPaise - taxAmountPaise;
 
-    // 3. Process via Payment Adapter
+    // 3. Process via Modular Payment Adapter
     const adapter = getPaymentAdapter();
     const orderResult = await adapter.createOrder({
       orderId: publicOrderId,
@@ -67,6 +80,21 @@ export async function POST(req: NextRequest) {
       currency: "INR",
       receipt: publicOrderId,
     });
+
+    const isSandboxDemo = adapter.name === "DEMO_SANDBOX";
+    let sandboxDemoCredentials: {
+      demoPaymentId: string;
+      demoSignature: string;
+    } | null = null;
+
+    if (adapter instanceof DemoSandboxPaymentAdapter) {
+      const demoPaymentId = `demo_pay_${publicOrderId}_${Date.now()}`;
+      const demoSignature = adapter.signDemoPayment(
+        orderResult.providerOrderId,
+        demoPaymentId
+      );
+      sandboxDemoCredentials = { demoPaymentId, demoSignature };
+    }
 
     // 4. Save Order and Payment Record
     const order = await prisma.order.create({
@@ -78,8 +106,9 @@ export async function POST(req: NextRequest) {
         grossAmountPaise,
         taxAmountPaise,
         netAmountPaise,
-        status: "COMPLETED",
-        isDemo: true, // DEMO — NOT A REAL TRANSACTION
+        status: "PENDING",
+        billingInterval: itemType === "PLAN_SUBSCRIPTION" ? safeInterval : null,
+        isDemo: orderResult.sandbox,
         items: {
           create: [
             {
@@ -94,11 +123,11 @@ export async function POST(req: NextRequest) {
           create: [
             {
               provider: adapter.name,
-              providerPaymentId: `pay_${publicOrderId}_${Date.now()}`,
-              paymentMethod,
-              maskedReference,
-              status: "SUCCESS",
-              signatureVerified: true,
+              providerOrderId: orderResult.providerOrderId,
+              paymentMethod: safeMethod,
+              maskedReference: "Pending verification",
+              status: "PENDING",
+              signatureVerified: false,
             },
           ],
         },
@@ -109,71 +138,32 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // 5. Fulfill Enrolment or Subscription
-    if (itemType === "COURSE") {
-      await prisma.enrolment.upsert({
-        where: {
-          userId_courseId: {
-            userId: user.id,
-            courseId,
-          },
-        },
-        update: {},
-        create: {
-          userId: user.id,
-          courseId,
-          progressRate: 0,
-        },
-      });
-
-      await prisma.notification.create({
-        data: {
-          userId: user.id,
-          title: "Course Enrolment Confirmed",
-          message: `You are successfully enrolled in ${itemTitle}. Happy learning!`,
-          type: "PURCHASE",
-          linkUrl: `/dashboard/learning/${courseId}`,
-        },
-      });
-    } else {
-      const periodDays = interval === "YEARLY" ? 365 : 30;
-      await prisma.subscription.create({
-        data: {
-          userId: user.id,
-          planId,
-          interval,
-          status: "ACTIVE",
-          currentPeriodStart: new Date(),
-          currentPeriodEnd: new Date(Date.now() + periodDays * 24 * 60 * 60 * 1000),
-          cancelAtPeriodEnd: false,
-          providerSubId: `sub_${publicOrderId}`,
-        },
-      });
-
-      await prisma.notification.create({
-        data: {
-          userId: user.id,
-          title: "AI Subscription Activated",
-          message: `Your ${itemTitle} subscription is active. Check your quota meter in the dashboard.`,
-          type: "PURCHASE",
-          linkUrl: "/dashboard/ai-plan",
-        },
-      });
-    }
-
     return NextResponse.json({
       success: true,
+      sandbox: isSandboxDemo,
+      checkout: {
+        provider: adapter.name,
+        providerOrderId: orderResult.providerOrderId,
+        keyId: orderResult.keyId,
+        amountPaise: orderResult.amountPaise,
+        currency: orderResult.currency,
+        name: "Fi",
+        description: itemTitle,
+        email: user.email,
+        sandboxCredentials: sandboxDemoCredentials,
+      },
       order: {
         id: order.id,
         publicOrderId: order.publicOrderId,
         grossAmountPaise: order.grossAmountPaise,
         status: order.status,
+        isDemo: order.isDemo,
       },
     });
   } catch (error: any) {
     console.error("Checkout error:", error);
     return NextResponse.json(
-      { error: "Failed to process payment checkout" },
+      { error: error.message || "Failed to process payment checkout" },
       { status: 500 }
     );
   }

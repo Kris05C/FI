@@ -1,7 +1,7 @@
 # Payments, Subscriptions & Webhook Integration Guide
 
 ## Architecture
-The FI platform implements a **Modular Payment Gateway Adapter** pattern (`IPaymentAdapter`). This decouples application business logic from specific vendor SDKs, allowing zero-downtime switching between Sandbox Demo, Razorpay, or PhonePe.
+The FI platform implements a **Modular Payment Gateway Adapter** pattern (`IPaymentAdapter`). This decouples application business logic from vendor SDKs and supports Razorpay or a future PhonePe adapter.
 
 ```mermaid
 sequenceDiagram
@@ -27,34 +27,11 @@ sequenceDiagram
 ```
 
 ## Supported Providers
-1. **`DEMO_SANDBOX`**: In-memory and database-recorded simulated payment pipeline for offline development, acceptance testing, and visual review.
-2. **`RAZORPAY`**: Full support for Razorpay Orders API, standard checkout modal, and HMAC SHA-256 webhook signature verification.
-3. **`PHONEPE`**: Modular adapter interface ready for PhonePe PG Standard V1 / V2 integration.
+1. **`RAZORPAY`**: Razorpay Orders API, checkout modal, HMAC SHA-256 payment verification, and signed webhook processing.
+2. **`PHONEPE`**: Modular adapter interface reserved for a future PhonePe PG integration.
 
 ## Webhook Security Best Practices
 - **HMAC Signature Check**: Every inbound webhook payload must have its cryptographic signature validated against the provider secret before processing.
 - **Idempotency Record**: All webhook events are logged in the `WebhookEvent` table. Duplicate events with the same `eventId` are acknowledged immediately with HTTP 200 without duplicate database mutations.
-- **Amounts Stored in Paise**: All provider payloads are validated for exact amount and currency match against the stored `Order` record.
-
-## Testing Sandbox Webhooks
-To simulate a payment captured webhook in local development:
-```bash
-curl -X POST http://localhost:3000/api/webhooks/payment \
-  -H "Content-Type: application/json" \
-  -H "x-fi-mock-signature: test_signature" \
-  -d '{
-    "event": "payment.captured",
-    "payload": {
-      "payment": {
-        "entity": {
-          "id": "pay_test_99214",
-          "order_id": "ORD-2026-78219",
-          "amount": 499900,
-          "currency": "INR",
-          "status": "captured",
-          "method": "upi"
-        }
-      }
-    }
-  }'
+- **Amounts Stored in Paise**: Provider payload amounts must match the stored `Order` record in integer paise.
 ```

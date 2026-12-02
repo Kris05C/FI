@@ -1,11 +1,14 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { prisma } from "@/lib/db/prisma";
 import { formatPaise } from "@/lib/formatters";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Plus, Users, Clock, Edit3 } from "lucide-react";
+import { Edit3 } from "lucide-react";
+import { CreateCourseButton } from "./create-course-button";
+import { CourseActions } from "./course-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,17 +27,14 @@ export default async function AdminCoursesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Course & Curriculum Management
+          <h1 className="text-2xl sm:text-3xl font-bold font-display text-white tracking-tight">
+            Course &amp; Curriculum Management
           </h1>
           <p className="text-sm text-slate-400 mt-1">
             Configure courses, pricing in paise, modules, lessons, and refund eligibility windows.
           </p>
         </div>
-        <Button size="sm">
-          <Plus className="w-4 h-4 mr-1.5" />
-          Create New Course
-        </Button>
+        <CreateCourseButton />
       </div>
 
       <div className="space-y-4">
@@ -47,17 +47,19 @@ export default async function AdminCoursesPage() {
           return (
             <Card key={course.id} className="p-6">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-start space-x-4">
-                  <div className="w-20 h-20 rounded-xl bg-slate-800 overflow-hidden shrink-0 hidden sm:block">
-                    <img
+                <div className="flex items-start space-x-4 min-w-0">
+                  <div className="relative w-20 h-20 rounded-xl bg-slate-800 overflow-hidden shrink-0 hidden sm:block">
+                    <Image
                       src={course.thumbnailUrl}
                       alt={course.title}
-                      className="w-full h-full object-cover"
+                      fill
+                      sizes="80px"
+                      className="object-cover"
                     />
                   </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center space-x-2">
-                      <h3 className="text-base font-bold text-white">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-bold font-display text-white">
                         {course.title}
                       </h3>
                       <Badge variant={course.published ? "success" : "neutral"}>
@@ -70,7 +72,7 @@ export default async function AdminCoursesPage() {
                       {course.subtitle}
                     </p>
 
-                    <div className="text-xs text-slate-400 flex flex-wrap gap-4 pt-1">
+                    <div className="text-xs text-slate-400 flex flex-wrap gap-x-4 gap-y-1 pt-1">
                       <span>Instructor: {course.instructorName}</span>
                       <span>Level: {course.level}</span>
                       <span>{course.modules.length} Modules • {totalLessons} Lessons</span>
@@ -82,22 +84,27 @@ export default async function AdminCoursesPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-4 shrink-0">
-                  <div className="text-right">
-                    <div className="text-lg font-bold text-white">
+                <div className="flex items-center justify-between md:justify-end space-x-4 shrink-0">
+                  <div className="text-left md:text-right">
+                    <div className="text-lg font-bold font-display text-white">
                       {formatPaise(course.pricePaise)}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] font-mono text-slate-500">
                       Paise: {course.pricePaise.toLocaleString()}
                     </div>
                   </div>
 
-                  <Link href={`/courses/${course.slug}`}>
-                    <Button variant="outline" size="sm">
-                      <Edit3 className="w-3.5 h-3.5 mr-1" />
-                      View Live
-                    </Button>
-                  </Link>
+                  <CourseActions
+                    course={{
+                      id: course.id,
+                      slug: course.slug,
+                      title: course.title,
+                      subtitle: course.subtitle,
+                      pricePaise: course.pricePaise,
+                      refundWindowDays: course.refundWindowDays,
+                      published: course.published,
+                    }}
+                  />
                 </div>
               </div>
             </Card>

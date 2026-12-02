@@ -21,6 +21,19 @@ export type SubscriptionStatus = "ACTIVE" | "PAST_DUE" | "CANCELED";
 
 export type BillingInterval = "MONTHLY" | "YEARLY";
 
+/** Difficulty level of a course */
+export type CourseLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "PROFESSIONAL";
+
+/** Available course categories */
+export type CourseCategory =
+  | "Artificial Intelligence"
+  | "Cloud & DevOps"
+  | "Frontend Engineering"
+  | "Data Engineering"
+  | "Cybersecurity"
+  | "Mobile Development"
+  | "Backend Systems";
+
 export interface SessionUser {
   id: string;
   name: string;

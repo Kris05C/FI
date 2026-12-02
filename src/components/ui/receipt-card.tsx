@@ -51,13 +51,11 @@ export function ReceiptCard({
 
   return (
     <div className="relative bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-2xl shadow-xl overflow-hidden max-w-xl mx-auto">
-      {/* Demo Demarcation Banner */}
       {receipt.isDemo && (
-        <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 text-center text-xs font-semibold text-amber-400 tracking-wider">
+        <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 text-center text-[11px] font-semibold text-amber-400 tracking-wider">
           DEMO — NOT A REAL TRANSACTION
         </div>
       )}
-
       {/* Top Header */}
       <div className="p-6 border-b border-slate-800/80 flex items-center justify-between">
         <div className="flex items-center space-x-3">

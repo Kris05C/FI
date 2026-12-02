@@ -30,7 +30,7 @@ export default function RefundPolicyPage() {
         <section className="space-y-3">
           <h2 className="text-xl font-bold text-white">1. Core Principles of Financial Integrity</h2>
           <p>
-            At <strong>FI</strong> (founded by Krishna Sharma, contact: <code>chaurasiyakrishn05@gmail.com</code>), we believe in transparent, honest, and auditable financial operations. All fees, taxes, and prices are accounted for in integer paise. We distinguish strictly between <strong>Subscription Cancellation</strong> (which prevents future billing renewals) and <strong>Payment Refunds</strong> (which reverse captured funds).
+            At <strong>FI</strong> (founded by Krishna Chaurasiya, contact: <code>chaurasiyakrishn05@gmail.com</code> / <code>+91 7559315089</code>), we believe in transparent, honest, and auditable financial operations. All fees, taxes, and prices are accounted for in integer paise. We distinguish strictly between <strong>Subscription Cancellation</strong> (which prevents future billing renewals) and <strong>Payment Refunds</strong> (which reverse captured funds).
           </p>
         </section>
 
@@ -77,7 +77,7 @@ export default function RefundPolicyPage() {
         <section className="space-y-3">
           <h2 className="text-xl font-bold text-white">5. How to Initiate a Refund Request</h2>
           <p>
-            To request a refund, navigate to your <Link href="/dashboard/orders" className="text-indigo-400 hover:underline">Orders & Receipts</Link> tab, select the completed order, and click "Request Refund", or submit a ticket directly to <Link href="/contact" className="text-indigo-400 hover:underline">Learner Support</Link>.
+            To request a refund, navigate to your <Link href="/dashboard/orders" className="text-indigo-400 hover:underline">Orders & Receipts</Link> tab, select the completed order, and click &quot;Request Refund&quot;, or submit a ticket directly to <Link href="/contact" className="text-indigo-400 hover:underline">Learner Support</Link>.
           </p>
         </section>
       </div>

@@ -1,25 +1,151 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
+import type { Metadata } from "next";
 import { prisma } from "@/lib/db/prisma";
 import { formatPaise } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from "@/components/ui/card";
+import { Hero3DScene } from "@/components/ui/hero-3d-scene";
+import {
+  ScrollReveal,
+  Tilt3DCard,
+  AnimatedCounter,
+  FAQAccordion,
+} from "@/components/ui/motion";
 import {
   Sparkles,
   ArrowRight,
   ShieldCheck,
   Cpu,
-  Layers,
   Terminal,
   Clock,
-  CheckCircle2,
   Users,
-  Award,
   Zap,
+  BookOpen,
+  TrendingUp,
+  Star,
+  Globe,
+  Lock,
+  Code2,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Fi – Master Full-Stack Engineering & AI",
+  description:
+    "Production-grade technology courses and AI-powered subscriptions for developers and engineering teams. Founded by Krishna Chaurasiya.",
+};
+
+const stats = [
+  { label: "Active Learners", value: 2400, suffix: "+", icon: Users },
+  { label: "Hours of Content", value: 380, suffix: "+", icon: Clock },
+  { label: "Courses Published", value: 24, suffix: "+", icon: BookOpen },
+  { label: "Satisfaction Rate", value: 98, suffix: "%", icon: Star },
+];
+
+const featureCards = [
+  {
+    icon: Terminal,
+    title: "Production-Grade Curriculum",
+    description:
+      "Every course is built around real enterprise architectures, not toy demos. Learn what actually ships.",
+    color: "text-indigo-400",
+    bg: "bg-indigo-500/10",
+  },
+  {
+    icon: Cpu,
+    title: "AI-Powered Subscriptions",
+    description:
+      "Monthly AI tool access that evolves with your skills — from code review to architecture guidance.",
+    color: "text-purple-400",
+    bg: "bg-purple-500/10",
+  },
+  {
+    icon: ShieldCheck,
+    title: "14-Day Transparent Refund",
+    description:
+      "Risk-free learning with a clear, auditable refund lifecycle and paise-precision billing.",
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/10",
+  },
+  {
+    icon: TrendingUp,
+    title: "Track Your Progress",
+    description:
+      "Detailed analytics on lesson completion, time spent, and skill milestones — synced across devices.",
+    color: "text-amber-400",
+    bg: "bg-amber-500/10",
+  },
+  {
+    icon: Globe,
+    title: "Built for Indian Engineers",
+    description:
+      "INR pricing, UPI payments, GST-compliant receipts, and content tailored for modern builders.",
+    color: "text-sky-400",
+    bg: "bg-sky-500/10",
+  },
+  {
+    icon: Code2,
+    title: "TypeScript & Modern Stack",
+    description:
+      "Every project uses TypeScript, React 19, Next.js 15, Prisma, and cloud-native patterns.",
+    color: "text-rose-400",
+    bg: "bg-rose-500/10",
+  },
+];
+
+const testimonials = [
+  {
+    text: "Fi's curriculum is unlike anything else. The code is production-ready out of the box, with explicit policies and clean architecture throughout.",
+    author: "Meera K.",
+    role: "Engineering Lead",
+    initials: "MK",
+    color: "bg-emerald-600/30 text-emerald-400",
+  },
+  {
+    text: "The AI plan feels like having a senior engineer reviewing your pull requests in real time. Worth every rupee.",
+    author: "Vikram T.",
+    role: "Full-Stack Developer",
+    initials: "VT",
+    color: "bg-amber-600/30 text-amber-400",
+  },
+  {
+    text: "I landed my first senior role after completing the cloud architecture track. The depth and quality are unmatched.",
+    author: "Priya S.",
+    role: "Senior Cloud Engineer",
+    initials: "PS",
+    color: "bg-indigo-600/30 text-indigo-400",
+  },
+];
+
+const faqs = [
+  {
+    q: "How does course access and progress tracking work?",
+    a: "Once enrolled, course access is permanently unlocked on your Fi Learner account. Progress is tracked per lesson on our secure server API, allowing you to resume on any device seamlessly.",
+  },
+  {
+    q: "What is the difference between subscription cancellation and a refund?",
+    a: "Canceling a subscription prevents future recurring renewal charges while keeping your plan active until the current billing cycle expires. A refund reverses captured funds for an eligible order according to our 14-day refund policy.",
+  },
+  {
+    q: "How are prices and payment transactions recorded?",
+    a: "All financial figures are stored in integer paise (₹1 = 100 paise) to prevent floating-point discrepancies. Receipts contain masked references to safeguard user privacy.",
+  },
+  {
+    q: "Can I use Fi with a team or organization?",
+    a: "Yes! Fi's AI subscription plans scale effortlessly with engineering teams. Reach out at chaurasiyakrishn05@gmail.com or +91 7559315089 for custom team onboarding.",
+  },
+];
 
 export default async function HomePage() {
   const featuredCourses = await prisma.course.findMany({
@@ -34,331 +160,408 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden pt-20 pb-24 md:pt-28 md:pb-32 border-b border-slate-850">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(99,102,241,0.15),rgba(255,255,255,0))]" />
-        
+      {/* ══════════════════════════════════════════════
+          HERO SECTION WITH INTERACTIVE 3D SCENE
+      ══════════════════════════════════════════════ */}
+      <section className="relative overflow-hidden pt-16 pb-20 md:pt-24 md:pb-28 border-b border-slate-800/50">
+        <div className="hero-glow" />
+        <div className="absolute inset-0 dot-grid opacity-30 pointer-events-none" />
+
+        <div className="absolute top-16 right-10 w-80 h-80 rounded-full bg-indigo-600/10 blur-3xl animate-float pointer-events-none" />
+        <div className="absolute bottom-10 left-10 w-64 h-64 rounded-full bg-purple-600/10 blur-3xl animate-float delay-400 pointer-events-none" />
+
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center max-w-3xl mx-auto space-y-6">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold tracking-wide">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Full-Stack Learning & AI Subscription Platform</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+            {/* Left Copy & CTAs */}
+            <div className="lg:col-span-7 text-center lg:text-left space-y-6">
+              <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold tracking-wide animate-fade-in badge-shine">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Full-Stack Learning &amp; AI Subscription Platform</span>
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl xl:text-6xl font-extrabold font-display tracking-tight text-white leading-[1.12] animate-fade-in-up delay-100">
+                Master Modern{" "}
+                <span className="text-animate-gradient">Engineering</span>
+                <br />
+                with Autonomous AI.
+              </h1>
+
+              <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl mx-auto lg:mx-0 animate-fade-in-up delay-200">
+                Production-grade technology courses and recurring AI-powered tool
+                subscriptions built for developers, students, and engineering teams.
+                Founded by{" "}
+                <Link href="/about" className="text-indigo-400 hover:underline font-medium">
+                  Krishna Chaurasiya
+                </Link>
+                .
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2 animate-fade-in-up delay-300">
+                <Link href="/courses" className="w-full sm:w-auto">
+                  <Button
+                    size="lg"
+                    className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 border-0 btn-primary-glow btn-shimmer"
+                  >
+                    Explore Courses
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </Link>
+                <Link href="/pricing" className="w-full sm:w-auto">
+                  <Button variant="secondary" size="lg" className="w-full sm:w-auto hover:bg-slate-700">
+                    <Sparkles className="w-4 h-4 mr-2 text-indigo-400" />
+                    Explore AI Plans
+                  </Button>
+                </Link>
+                <Link href="/auth/signup" className="w-full sm:w-auto">
+                  <Button variant="ghost" size="lg" className="w-full sm:w-auto text-slate-300 hover:text-white hover:bg-slate-800/60">
+                    Sign Up Free →
+                  </Button>
+                </Link>
+              </div>
+
+              <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-3 text-xs text-slate-400 animate-fade-in-up delay-400">
+                {[
+                  { icon: ShieldCheck, label: "14-Day Refund Lifecycle", color: "text-emerald-400" },
+                  { icon: Terminal, label: "Real Production Code", color: "text-indigo-400" },
+                  { icon: Zap, label: "Paise-Precision Billing", color: "text-amber-400" },
+                  { icon: Lock, label: "Verified Privacy", color: "text-sky-400" },
+                ].map(({ icon: Icon, label, color }) => (
+                  <div key={label} className="flex items-center space-x-1.5">
+                    <Icon className={`w-4 h-4 ${color}`} />
+                    <span>{label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white leading-tight">
-              Master Modern Engineering with <span className="text-indigo-400">Autonomous AI</span>.
-            </h1>
-
-            <p className="text-lg md:text-xl text-slate-300 leading-relaxed max-w-2xl mx-auto">
-              Production-grade technology courses and recurring AI-powered tool subscriptions built for developers, students, and engineering teams.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-              <Link href="/courses">
-                <Button size="lg" className="w-full sm:w-auto">
-                  Explore Courses
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </Link>
-              <Link href="/pricing">
-                <Button variant="secondary" size="lg" className="w-full sm:w-auto">
-                  <Sparkles className="w-4 h-4 mr-2 text-indigo-400" />
-                  Explore AI Plans
-                </Button>
-              </Link>
-            </div>
-
-            {/* Trust Badges */}
-            <div className="pt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-400">
-              <div className="flex items-center space-x-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>Transparent 14-Day Refund Lifecycle</span>
-              </div>
-              <div className="flex items-center space-x-1.5">
-                <Terminal className="w-4 h-4 text-indigo-400" />
-                <span>Real-World Production Architectures</span>
-              </div>
-              <div className="flex items-center space-x-1.5">
-                <Zap className="w-4 h-4 text-amber-400" />
-                <span>Accurate Paise-Precision Billing</span>
-              </div>
+            {/* Right Interactive 3D Canvas & Parallax Cards */}
+            <div className="lg:col-span-5 animate-scale-in delay-200">
+              <Hero3DScene />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Featured Courses Section */}
-      <section className="py-20 bg-slate-950/40 border-b border-slate-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
-            <div>
-              <div className="text-xs uppercase tracking-widest text-indigo-400 font-semibold mb-2">
-                Curated Curriculum
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                Featured Technology Courses
-              </h2>
-            </div>
-            <Link href="/courses" className="mt-4 md:mt-0 text-sm text-indigo-400 hover:text-indigo-300 font-medium inline-flex items-center">
-              View all courses
-              <ArrowRight className="w-4 h-4 ml-1" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {featuredCourses.map((course) => (
-              <Card key={course.id} className="flex flex-col group hover:border-indigo-500/40">
-                <div className="relative h-48 w-full bg-slate-800 overflow-hidden">
-                  <img
-                    src={course.thumbnailUrl}
-                    alt={course.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute top-3 right-3">
-                    <Badge variant="brand">{course.category}</Badge>
+      {/* ══════════════════════════════════════════════
+          STATS STRIP WITH ANIMATED COUNTERS
+      ══════════════════════════════════════════════ */}
+      <section className="py-10 border-b border-slate-800/40 bg-slate-900/30">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
+            {stats.map(({ label, value, suffix, icon: Icon }, i) => (
+              <ScrollReveal key={label} delay={i * 90}>
+                <div className="p-3 rounded-2xl hover:bg-slate-900/60 transition-colors">
+                  <Icon className="w-5 h-5 text-indigo-400 mx-auto mb-2" />
+                  <div className="text-2xl sm:text-3xl font-extrabold font-display gradient-text">
+                    <AnimatedCounter value={value} suffix={suffix} />
                   </div>
+                  <div className="text-xs text-slate-400 mt-0.5">{label}</div>
                 </div>
-
-                <CardHeader>
-                  <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-                    <span className="flex items-center">
-                      <Clock className="w-3.5 h-3.5 mr-1" />
-                      {course.durationHours} Hours
-                    </span>
-                    <Badge variant="neutral">{course.level}</Badge>
-                  </div>
-                  <CardTitle className="line-clamp-1 group-hover:text-indigo-300 transition-colors">
-                    {course.title}
-                  </CardTitle>
-                  <CardDescription className="line-clamp-2">
-                    {course.subtitle}
-                  </CardDescription>
-                </CardHeader>
-
-                <CardContent className="mt-auto">
-                  <div className="text-xs text-slate-400">
-                    Instructor: <span className="text-slate-200 font-medium">{course.instructorName}</span>
-                  </div>
-                </CardContent>
-
-                <CardFooter className="pt-4 border-t border-slate-800/80">
-                  <div className="flex items-baseline space-x-2">
-                    <span className="text-xl font-bold text-white">
-                      {formatPaise(course.pricePaise)}
-                    </span>
-                    {course.originalPricePaise > course.pricePaise && (
-                      <span className="text-xs text-slate-500 line-through">
-                        {formatPaise(course.originalPricePaise)}
-                      </span>
-                    )}
-                  </div>
-                  <Link href={`/courses/${course.slug}`}>
-                    <Button variant="secondary" size="sm">
-                      Details
-                    </Button>
-                  </Link>
-                </CardFooter>
-              </Card>
+              </ScrollReveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* AI Subscriptions Overview */}
-      <section className="py-20 border-b border-slate-900">
+      {/* ══════════════════════════════════════════════
+          FEATURED COURSES WITH 3D TILT CARDS
+      ══════════════════════════════════════════════ */}
+      <section className="py-20 border-b border-slate-800/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-6">
-              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold">
-                <Cpu className="w-3.5 h-3.5" />
-                <span>Integrated AI Quota Metering</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-                Supercharge Your Learning with FI AI Subscriptions.
-              </h2>
-              <p className="text-slate-300 text-base leading-relaxed">
-                Connect directly with smart coding assistants and code reviewers configured specifically for your coursework. Transparent server-side token limits ensure predictable costs with no surprise fees.
-              </p>
-
-              <div className="space-y-3">
-                <div className="flex items-start space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-                  <p className="text-sm text-slate-300">
-                    <strong>Real-time Code Analysis:</strong> Instant debugging and architectural recommendations.
-                  </p>
+          <ScrollReveal>
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
+              <div>
+                <div className="text-xs uppercase tracking-widest text-indigo-400 font-semibold mb-2">
+                  Curated Curriculum
                 </div>
-                <div className="flex items-start space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-                  <p className="text-sm text-slate-300">
-                    <strong>Server-Enforced Quotas:</strong> Metered monthly limits with easy upgrades and immediate cancellation.
-                  </p>
-                </div>
-                <div className="flex items-start space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-                  <p className="text-sm text-slate-300">
-                    <strong>Clear Renewal Disclosures:</strong> Full visibility into upcoming renewals and receipt downloads.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <Link href="/pricing">
-                  <Button size="lg">
-                    Compare All 4 Plans
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </Link>
-              </div>
-            </div>
-
-            {/* Popular Plan Showcase Card */}
-            {popularPlan && (
-              <div className="bg-gradient-to-b from-indigo-950/40 via-slate-900 to-slate-950 border-2 border-indigo-500/40 rounded-2xl p-8 shadow-2xl relative">
-                <div className="absolute -top-3.5 right-6">
-                  <Badge variant="brand" className="px-3 py-1 text-xs uppercase tracking-wider font-bold">
-                    Most Popular
-                  </Badge>
-                </div>
-
-                <div className="text-sm font-semibold uppercase tracking-wider text-indigo-400">
-                  {popularPlan.name}
-                </div>
-                <div className="mt-2 text-3xl font-extrabold text-white">
-                  {formatPaise(popularPlan.monthlyPricePaise)}
-                  <span className="text-sm font-normal text-slate-400"> / month</span>
-                </div>
-                <p className="text-sm text-slate-400 mt-2">
-                  {popularPlan.description}
+                <h2 className="text-3xl sm:text-4xl font-bold font-display text-white tracking-tight">
+                  Featured Technology Courses
+                </h2>
+                <p className="mt-2 text-slate-400 max-w-xl">
+                  Hand-crafted for engineers who want to build production systems, not just follow tutorials.
                 </p>
+              </div>
+              <Link
+                href="/courses"
+                className="mt-4 md:mt-0 inline-flex items-center text-sm font-medium text-indigo-400 hover:text-indigo-300 transition-colors group"
+              >
+                View all courses
+                <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </div>
+          </ScrollReveal>
 
-                <div className="my-6 border-t border-slate-800" />
+          {featuredCourses.length === 0 ? (
+            <div className="text-center py-16 text-slate-500">
+              Courses are being prepared. Check back soon!
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-3 gap-7">
+              {featuredCourses.map((course, i) => (
+                <ScrollReveal key={course.id} delay={i * 120}>
+                  <Link href={`/courses/${course.slug}`} className="group block h-full">
+                    <Tilt3DCard className="h-full" intensity={8}>
+                      <Card className="h-full flex flex-col border-slate-800 glass-card">
+                        <div className="relative h-44 w-full bg-slate-800 overflow-hidden">
+                          <Image
+                            src={course.thumbnailUrl}
+                            alt={course.title}
+                            fill
+                            sizes="(max-width: 768px) 100vw, 33vw"
+                            className="object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent" />
+                          <div className="absolute top-3 left-3">
+                            <Badge variant="brand" className="text-[10px]">
+                              {course.category}
+                            </Badge>
+                          </div>
+                          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-slate-200">
+                            <Badge variant="neutral" className="text-[10px]">
+                              {course.level}
+                            </Badge>
+                            <span className="flex items-center bg-slate-950/75 px-2 py-0.5 rounded-full">
+                              <Clock className="w-3 h-3 mr-1 text-indigo-400" />
+                              {course.durationHours}h
+                            </span>
+                          </div>
+                        </div>
 
-                <div className="space-y-3">
-                  {JSON.parse(popularPlan.featuresJson).map((feat: string, i: number) => (
-                    <div key={i} className="flex items-center space-x-2 text-sm text-slate-200">
-                      <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0" />
-                      <span>{feat}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-8">
-                  <Link href="/pricing">
-                    <Button variant="primary" size="lg" className="w-full">
-                      Subscribe to {popularPlan.name}
-                    </Button>
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-base leading-snug group-hover:text-indigo-300 transition-colors line-clamp-1">
+                            {course.title}
+                          </CardTitle>
+                          <CardDescription className="text-xs line-clamp-2">
+                            {course.subtitle}
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent className="pb-3 flex-1">
+                          <p className="text-xs text-slate-400 line-clamp-2">
+                            Instructor: <span className="text-slate-200 font-medium">{course.instructorName}</span>
+                          </p>
+                        </CardContent>
+                        <CardFooter className="flex items-center justify-between pt-3 mt-auto border-t border-slate-800/60">
+                          <div className="flex items-baseline gap-2">
+                            <div className="text-lg font-bold font-display text-white">
+                              {formatPaise(course.pricePaise)}
+                            </div>
+                            {course.originalPricePaise > course.pricePaise && (
+                              <div className="text-xs line-through text-slate-500">
+                                {formatPaise(course.originalPricePaise)}
+                              </div>
+                            )}
+                          </div>
+                          <span className="text-xs text-indigo-400 group-hover:text-indigo-300 font-semibold flex items-center">
+                            Explore
+                            <ArrowRight className="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform" />
+                          </span>
+                        </CardFooter>
+                      </Card>
+                    </Tilt3DCard>
                   </Link>
-                  <p className="text-[11px] text-center text-slate-400 mt-2">
-                    Cancel anytime from your dashboard. Renews monthly.
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
+                </ScrollReveal>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="py-20 bg-slate-950/40 border-b border-slate-900">
+      {/* ══════════════════════════════════════════════
+          FEATURES GRID
+      ══════════════════════════════════════════════ */}
+      <section className="py-20 bg-slate-950/40 border-b border-slate-800/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold text-white tracking-tight">
-              Trusted by Engineers & Teams
-            </h2>
-            <p className="text-slate-400 mt-2 text-sm">
-              Authentic reviews from professionals mastering technology on FI.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-              <p className="text-sm text-slate-300 leading-relaxed italic">
-                "The Full-Stack AI Engineering curriculum gave our team the exact patterns we needed to deploy agentic tools with server-side rate limits."
-              </p>
-              <div className="mt-6 flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-full bg-indigo-600/30 flex items-center justify-center font-bold text-indigo-400 text-xs">
-                  RS
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-white">Rohit Sen</div>
-                  <div className="text-xs text-slate-400">Senior Cloud Architect</div>
-                </div>
+          <ScrollReveal>
+            <div className="text-center mb-14">
+              <div className="text-xs uppercase tracking-widest text-indigo-400 font-semibold mb-3">
+                Why Fi
               </div>
-            </div>
-
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-              <p className="text-sm text-slate-300 leading-relaxed italic">
-                "FI's refund and transaction transparency is unmatched. Clear receipt breakdowns, explicit policies, and clean code throughout."
+              <h2 className="text-3xl sm:text-4xl font-bold font-display text-white tracking-tight">
+                Everything you need to level up
+              </h2>
+              <p className="mt-3 text-slate-400 max-w-2xl mx-auto">
+                A complete learning ecosystem — from production-grade courses to AI tools that grow with you.
               </p>
-              <div className="mt-6 flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-full bg-emerald-600/30 flex items-center justify-center font-bold text-emerald-400 text-xs">
-                  MK
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-white">Meera K.</div>
-                  <div className="text-xs text-slate-400">Engineering Lead</div>
-                </div>
-              </div>
             </div>
+          </ScrollReveal>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-              <p className="text-sm text-slate-300 leading-relaxed italic">
-                "The AI plan integration feels like an actual senior engineer reviewing your pull requests in real time. Worth every rupee."
-              </p>
-              <div className="mt-6 flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-full bg-amber-600/30 flex items-center justify-center font-bold text-amber-400 text-xs">
-                  VT
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-white">Vikram T.</div>
-                  <div className="text-xs text-slate-400">Full-Stack Developer</div>
-                </div>
-              </div>
-            </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {featureCards.map((card, i) => (
+              <ScrollReveal key={card.title} delay={(i % 3) * 100}>
+                <Tilt3DCard intensity={6} className="h-full">
+                  <div className="h-full p-6 rounded-2xl border border-slate-800/80 bg-slate-900/50 hover:border-indigo-500/30 transition-colors">
+                    <div className={`w-11 h-11 rounded-xl ${card.bg} flex items-center justify-center mb-4`}>
+                      <card.icon className={`w-5 h-5 ${card.color}`} />
+                    </div>
+                    <h3 className="text-base font-semibold font-display text-white mb-2">
+                      {card.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                      {card.description}
+                    </p>
+                  </div>
+                </Tilt3DCard>
+              </ScrollReveal>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* FAQ Section */}
+      {/* ══════════════════════════════════════════════
+          AI PLAN CTA
+      ══════════════════════════════════════════════ */}
+      {popularPlan && (
+        <section className="py-20 border-b border-slate-800/40">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <ScrollReveal direction="scale">
+              <Tilt3DCard intensity={5}>
+                <div className="relative p-8 sm:p-12 rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-indigo-950/50 via-slate-900/80 to-slate-950 overflow-hidden border-scan">
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(99,102,241,0.16),transparent)] pointer-events-none" />
+                  <div className="relative z-10">
+                    <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold mb-5 badge-shine">
+                      <Sparkles className="w-3.5 h-3.5 animate-bounce-soft" />
+                      <span>Most Popular — {popularPlan.name}</span>
+                    </div>
+                    <h2 className="text-3xl sm:text-4xl font-bold font-display text-white mb-3 tracking-tight">
+                      Supercharge your learning with AI
+                    </h2>
+                    <p className="text-slate-300 text-base mb-4 max-w-xl mx-auto">
+                      Get AI-powered code review, architecture guidance, and pair-programming — metered transparently with predictable monthly quotas.
+                    </p>
+                    <div className="text-3xl sm:text-4xl font-extrabold font-display text-white mb-6">
+                      <span className="text-animate-gradient">
+                        {formatPaise(popularPlan.monthlyPricePaise)}
+                      </span>
+                      <span className="text-sm font-normal text-slate-400">/month</span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                      <Link href="/pricing">
+                        <Button
+                          size="lg"
+                          className="bg-indigo-600 hover:bg-indigo-500 border-0 btn-primary-glow btn-shimmer w-full sm:w-auto"
+                        >
+                          <Sparkles className="w-4 h-4 mr-2" />
+                          Start AI Plan
+                        </Button>
+                      </Link>
+                      <Link href="/pricing">
+                        <Button variant="outline" size="lg" className="border-slate-700 hover:bg-slate-800 w-full sm:w-auto">
+                          Compare All Plans
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </Tilt3DCard>
+            </ScrollReveal>
+          </div>
+        </section>
+      )}
+
+      {/* ══════════════════════════════════════════════
+          TESTIMONIALS
+      ══════════════════════════════════════════════ */}
+      <section className="py-20 bg-slate-950/40 border-b border-slate-800/40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ScrollReveal>
+            <div className="text-center mb-12">
+              <div className="text-xs uppercase tracking-widest text-indigo-400 font-semibold mb-3">
+                Learner Stories
+              </div>
+              <h2 className="text-3xl sm:text-4xl font-bold font-display text-white tracking-tight">
+                What engineers are saying
+              </h2>
+            </div>
+          </ScrollReveal>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {testimonials.map((t, i) => (
+              <ScrollReveal key={t.author} delay={i * 120}>
+                <Tilt3DCard intensity={6} className="h-full">
+                  <div className="h-full bg-slate-900/60 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                      <div className="flex mb-3">
+                        {Array.from({ length: 5 }).map((_, j) => (
+                          <Star key={j} className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                        ))}
+                      </div>
+                      <p className="text-sm text-slate-300 leading-relaxed italic mb-5">
+                        &ldquo;{t.text}&rdquo;
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-3 pt-3 border-t border-slate-800/60">
+                      <div className={`w-9 h-9 rounded-full ${t.color} flex items-center justify-center font-bold text-xs`}>
+                        {t.initials}
+                      </div>
+                      <div>
+                        <div className="text-sm font-semibold text-white">{t.author}</div>
+                        <div className="text-xs text-slate-400">{t.role}</div>
+                      </div>
+                    </div>
+                  </div>
+                </Tilt3DCard>
+              </ScrollReveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════
+          FAQ ACCORDION
+      ══════════════════════════════════════════════ */}
       <section className="py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-white tracking-tight">
-              Frequently Asked Questions
+          <ScrollReveal>
+            <div className="text-center mb-12">
+              <h2 className="text-3xl sm:text-4xl font-bold font-display text-white tracking-tight">
+                Frequently Asked Questions
+              </h2>
+              <p className="text-slate-400 mt-2 text-sm">
+                Answers about courses, AI subscriptions, and billing integrity.
+              </p>
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal delay={100}>
+            <FAQAccordion items={faqs} />
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════
+          FINAL CTA
+      ══════════════════════════════════════════════ */}
+      <section className="py-20 border-t border-slate-800/40 relative overflow-hidden">
+        <div className="hero-glow opacity-50" />
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+          <ScrollReveal>
+            <h2 className="text-3xl sm:text-4xl font-bold font-display text-white mb-4 tracking-tight">
+              Ready to build production-grade systems?
             </h2>
-            <p className="text-slate-400 mt-2 text-sm">
-              Answers regarding courses, AI subscriptions, and billing integrity.
+            <p className="text-slate-400 mb-8 text-base">
+              Join thousands of engineers levelling up with Fi — start for free today.
             </p>
-          </div>
-
-          <div className="space-y-4">
-            <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
-              <h3 className="text-base font-semibold text-white">
-                How does course access and progress tracking work?
-              </h3>
-              <p className="text-sm text-slate-400 mt-2 leading-relaxed">
-                Once enrolled, course access is permanently unlocked on your FI Learner account. Progress is tracked per lesson on our secure server API, allowing you to resume on any device seamlessly.
-              </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link href="/auth/signup">
+                <Button
+                  size="lg"
+                  className="bg-indigo-600 hover:bg-indigo-500 border-0 btn-primary-glow btn-shimmer w-full sm:w-auto"
+                >
+                  Get Started Free
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </Link>
+              <Link href="/courses">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="border-slate-700 hover:bg-slate-800 w-full sm:w-auto"
+                >
+                  Browse Courses
+                </Button>
+              </Link>
             </div>
-
-            <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
-              <h3 className="text-base font-semibold text-white">
-                What is the difference between subscription cancellation and a refund?
-              </h3>
-              <p className="text-sm text-slate-400 mt-2 leading-relaxed">
-                Canceling a subscription prevents future recurring renewal charges while keeping your plan active until the current billing cycle expires. A refund reverses captured funds for an eligible order according to our 14-day refund policy.
-              </p>
-            </div>
-
-            <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
-              <h3 className="text-base font-semibold text-white">
-                How are prices and payment transactions recorded?
-              </h3>
-              <p className="text-sm text-slate-400 mt-2 leading-relaxed">
-                All financial figures are stored in integer paise (₹1 = 100 paise) to prevent floating-point discrepancies. Receipts contain masked references (e.g. UPI handles or card last-4) to safeguard user privacy.
-              </p>
-            </div>
-          </div>
+          </ScrollReveal>
         </div>
       </section>
     </div>

@@ -44,7 +44,7 @@ export function OrdersView({ orders }: { orders: any[] }) {
       paymentMethod: payment?.paymentMethod || "UPI",
       maskedReference: payment?.maskedReference || "•••• 4242",
       createdAt: order.createdAt,
-      isDemo: order.isDemo,
+      isDemo: Boolean(order.isDemo),
     };
 
     setSelectedReceipt(data);

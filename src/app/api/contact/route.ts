@@ -1,52 +1,178 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
+import { sendSupportTicketEmails } from "@/lib/email/mailer";
+import { BRAND_CONFIG } from "@/config/brand";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+
+const VALID_CATEGORIES = [
+  "BILLING",
+  "REFUND",
+  "COURSE_CONTENT",
+  "TECHNICAL",
+  "DIRECT_FOUNDER",
+];
+const VALID_PRIORITIES = ["LOW", "MEDIUM", "HIGH"];
+
+export async function GET() {
+  try {
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const tickets = await prisma.supportTicket.findMany({
+      where: {
+        OR: [{ userId: user.id }, { email: user.email.toLowerCase() }],
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return NextResponse.json({ tickets });
+  } catch (error) {
+    console.error("Support ticket fetch error:", error);
+    return NextResponse.json(
+      { error: "Failed to load support tickets" },
+      { status: 500 }
+    );
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser();
-    const { name, email, category, subject, message } = await req.json();
-
-    if (!name || !email || !category || !subject || !message) {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rl = checkRateLimit(`contact:${ip}`, 8, 60_000);
+    if (!rl.allowed) {
       return NextResponse.json(
-        { error: "All fields are required" },
+        { error: "Too many support requests. Please wait a minute before trying again." },
+        { status: 429 }
+      );
+    }
+
+    const user = await getSessionUser();
+    const body = await req.json();
+    const {
+      name,
+      email,
+      phone,
+      category,
+      priority = "MEDIUM",
+      subject,
+      message,
+      website, // Honeypot anti-spam field
+    } = body;
+
+    // Silent anti-spam trap if automated bot fills hidden field
+    if (website && String(website).trim().length > 0) {
+      return NextResponse.json({
+        success: true,
+        publicTicketId: "TICK-FILTERED",
+        emailDispatched: false,
+      });
+    }
+
+    if (!name?.trim() || !email?.trim() || !category || !subject?.trim() || !message?.trim()) {
+      return NextResponse.json(
+        { error: "Name, email, category, subject, and message are required" },
         { status: 400 }
       );
     }
 
+    const cleanEmail = String(email).toLowerCase().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return NextResponse.json(
+        { error: "Please provide a valid email address" },
+        { status: 400 }
+      );
+    }
+
+    const safeCategory = VALID_CATEGORIES.includes(category)
+      ? category
+      : "COURSE_CONTENT";
+    const safePriority = VALID_PRIORITIES.includes(String(priority).toUpperCase())
+      ? String(priority).toUpperCase()
+      : "MEDIUM";
+
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const publicTicketId = `TICK-${new Date().getFullYear()}-${randomSuffix}`;
 
+    // 1. Persist support ticket to database
     const ticket = await prisma.supportTicket.create({
       data: {
         publicTicketId,
         userId: user ? user.id : null,
-        name: name.trim(),
-        email: email.toLowerCase().trim(),
-        category,
-        subject: subject.trim(),
-        message: message.trim(),
+        name: String(name).trim(),
+        email: cleanEmail,
+        phone: phone ? String(phone).trim() : null,
+        category: safeCategory,
+        priority: safePriority,
+        subject: String(subject).trim(),
+        message: String(message).trim(),
         status: "OPEN",
       },
     });
 
+    // 2. In-app notification for logged-in user
     if (user) {
       await prisma.notification.create({
         data: {
           userId: user.id,
           title: "Support Ticket Created",
-          message: `Ticket ${publicTicketId} ("${subject}") has been logged. Our team responds within 24 hours.`,
+          message: `Ticket ${publicTicketId} ("${ticket.subject}") has been routed to CEO & CFO. Track updates in your Support Desk.`,
           type: "SYSTEM",
-          linkUrl: "/contact",
+          linkUrl: "/dashboard/support",
         },
       });
+    }
+
+    // 3. In-app notifications for Admin / Leadership accounts
+    const adminUsers = await prisma.user.findMany({
+      where: { role: "ADMIN" },
+      select: { id: true },
+    });
+    if (adminUsers.length > 0) {
+      await prisma.notification.createMany({
+        data: adminUsers
+          .filter((a) => !user || a.id !== user.id)
+          .map((admin) => ({
+            userId: admin.id,
+            title: `New Support Desk Ticket (${safePriority})`,
+            message: `${publicTicketId} from ${ticket.name}: "${ticket.subject}"`,
+            type: "SYSTEM",
+            linkUrl: "/admin/tickets",
+          })),
+      });
+    }
+
+    // 4. Dispatch Email Notifications to CEO + CFO (edeathshree27@gmail.com) + Customer
+    let emailDispatched = false;
+    try {
+      const dispatch = await sendSupportTicketEmails({
+        ticketId: ticket.publicTicketId,
+        name: ticket.name,
+        email: ticket.email,
+        phone: ticket.phone || undefined,
+        category: ticket.category,
+        priority: ticket.priority,
+        subject: ticket.subject,
+        message: ticket.message,
+      });
+      emailDispatched = dispatch.executiveResult.success;
+    } catch (emailErr) {
+      console.error("[Contact API] Email notification non-blocking error:", emailErr);
     }
 
     return NextResponse.json({
       success: true,
       publicTicketId: ticket.publicTicketId,
+      ticket,
+      routedTo: [
+        { role: "CEO", email: BRAND_CONFIG.founderEmail },
+        { role: "CFO", email: BRAND_CONFIG.cfoEmail },
+      ],
+      emailDispatched,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Contact ticket error:", error);
     return NextResponse.json(
       { error: "Failed to submit support ticket" },

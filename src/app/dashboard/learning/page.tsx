@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -63,9 +64,11 @@ export default async function MyLearningPage() {
             return (
               <Card key={enrolment.id} className="flex flex-col group">
                 <div className="relative h-40 w-full bg-slate-800 overflow-hidden">
-                  <img
+                  <Image
                     src={course.thumbnailUrl}
                     alt={course.title}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 50vw"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute top-3 right-3">
@@ -96,7 +99,7 @@ export default async function MyLearningPage() {
                   </div>
                 </CardContent>
 
-                <CardFooter className="pt-4 border-t border-slate-800">
+                <CardFooter className="pt-4 mt-auto border-t border-slate-800">
                   <div className="text-xs text-slate-500">
                     Enrolled {new Date(enrolment.enrolledAt).toLocaleDateString()}
                   </div>

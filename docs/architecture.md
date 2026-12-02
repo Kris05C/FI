@@ -1,7 +1,7 @@
 # FI Platform Architecture Overview
 
 ## Overview
-**FI** is a full-stack technology-learning and recurring AI-subscription platform founded by Krishna Sharma (`chaurasiyakrishn05@gmail.com`). This document details the architectural boundaries, security design, and engineering patterns implemented in the FI platform.
+**FI** is a full-stack technology-learning and recurring AI-subscription platform founded by Krishna Chaurasiya (`chaurasiyakrishn05@gmail.com` • `+91 7559315089`). This document details the architectural boundaries, security design, and engineering patterns implemented in the FI platform.
 
 ## Architecture Diagram
 
@@ -15,7 +15,7 @@ flowchart TD
     subgraph Server ["Server & API Layer"]
         AuthMiddleware["Server RBAC Guards\n(LEARNER, CONTENT_MANAGER, ADMIN)"]
         APIRoutes["Next.js Route Handlers\n(/api/courses, /api/payments, /api/refunds, /api/admin)"]
-        Adapters["Service Adapters\n- Payment Adapter (Razorpay/PhonePe/Sandbox)\n- AI Quota & Metering Gateway\n- Audit Logger"]
+        Adapters["Service Adapters\n- Payment Adapter (Razorpay/PhonePe)\n- AI Quota & Metering Gateway\n- Audit Logger"]
     end
 
     subgraph Data ["Persistence Layer"]
@@ -66,5 +66,5 @@ src/
 1. **Monetary Precision**: All monetary values are strictly represented as 64-bit integers in **paise** (1 INR = 100 paise). Floating-point arithmetic is prohibited.
 2. **Strict Server Gating**: Course lessons, media URLs, and administrative APIs verify permissions server-side. No client-side hiding alone constitutes an authorization check.
 3. **Idempotency & Replay Protection**: Payment webhooks and refund dispatchers enforce unique idempotency keys (`idempotencyKey`), preventing double-charging or double-refunding.
-4. **Synthetic Data Demarcation**: All non-live transactions in development are explicitly flagged with `isDemo: true` and rendered with `DEMO — NOT A REAL TRANSACTION` banners.
+4. **Payment State Integrity**: Orders start as `PENDING` and become `COMPLETED` only after cryptographic payment verification or a verified provider webhook.
 5. **Masked References**: Under no circumstances are full card numbers, CVVs, UPI PINs, or raw provider tokens stored or displayed.

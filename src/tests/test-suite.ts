@@ -1,6 +1,12 @@
 import { formatPaise, maskUpi, maskCard } from "@/lib/formatters";
-import { canAccessAdmin, canManageRefunds, canManageCourses } from "@/lib/permissions/rbac";
+import {
+  canAccessAdmin,
+  canManageRefunds,
+  canManageCourses,
+  canViewFinancialAnalytics,
+} from "@/lib/permissions/rbac";
 import { DemoSandboxPaymentAdapter } from "@/lib/payments/adapter";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 
 async function runAcceptanceTests() {
   console.log("=========================================");
@@ -45,27 +51,53 @@ async function runAcceptanceTests() {
   assert(canAccessAdmin(null) === false, "Unauthenticated user is blocked from admin console");
   assert(canManageRefunds("ADMIN") === true, "Only ADMIN can approve/reject refunds");
   assert(canManageRefunds("CONTENT_MANAGER") === false, "CONTENT_MANAGER cannot approve refunds");
+  assert(canManageCourses("CONTENT_MANAGER") === true, "CONTENT_MANAGER can manage courses");
+  assert(canViewFinancialAnalytics("ADMIN") === true, "ADMIN can view/export financial analytics");
+  assert(canViewFinancialAnalytics("CONTENT_MANAGER") === false, "CONTENT_MANAGER cannot export financial CSV");
 
-  // 4. Modular Payment Adapter & Idempotency
-  console.log("\n--- 4. Payment Adapter & Sandbox Settlement ---");
-  const adapter = new DemoSandboxPaymentAdapter();
+  // 4. Modular Payment Adapter & Signature Verification
+  console.log("\n--- 4. Payment Adapter, Signatures & Sandbox Refunds ---");
+  const adapter = new DemoSandboxPaymentAdapter("test_hmac_secret");
   const orderResult = await adapter.createOrder({
     orderId: "ORD-TEST-001",
     amountPaise: 499900,
     currency: "INR",
     receipt: "ORD-TEST-001",
   });
-  assert(orderResult.sandbox === true, "Adapter creates sandboxed order");
+  assert(orderResult.sandbox === true, "Sandbox adapter marks order as sandbox");
   assert(orderResult.amountPaise === 499900, "Adapter preserves integer paise precision");
 
+  const validSig = adapter.signDemoPayment(orderResult.providerOrderId, "demo_pay_001");
+  const isValid = await adapter.verifyPaymentSignature({
+    providerOrderId: orderResult.providerOrderId,
+    providerPaymentId: "demo_pay_001",
+    signature: validSig,
+  });
+  assert(isValid === true, "Valid HMAC payment signature passes verification");
+
+  const isInvalid = await adapter.verifyPaymentSignature({
+    providerOrderId: orderResult.providerOrderId,
+    providerPaymentId: "demo_pay_001",
+    signature: "tampered_signature_0000",
+  });
+  assert(isInvalid === false, "Tampered payment signature is rejected");
+
   const refundResult = await adapter.initiateRefund({
-    providerPaymentId: "pay_test_001",
+    providerPaymentId: "demo_pay_001",
     amountPaise: 499900,
     reason: "Duplicate enrolment test",
     idempotencyKey: "idemp_test_key_12345",
   });
-  assert(refundResult.status === "COMPLETED", "Refund executes and returns COMPLETED status");
+  assert(refundResult.status === "COMPLETED", "Sandbox refund returns COMPLETED");
   assert(refundResult.amountPaise === 499900, "Refund settles exact captured paise");
+
+  // 5. Rate Limiter Checks
+  console.log("\n--- 5. Security Rate Limiter ---");
+  const rlKey = `test_rl_${Date.now()}`;
+  const r1 = checkRateLimit(rlKey, 2, 10_000);
+  const r2 = checkRateLimit(rlKey, 2, 10_000);
+  const r3 = checkRateLimit(rlKey, 2, 10_000);
+  assert(r1.allowed === true && r2.allowed === true && r3.allowed === false, "Rate limiter blocks requests past limit");
 
   console.log(`\n=========================================`);
   console.log(`Acceptance Test Summary: ${passed} Passed, ${failed} Failed`);

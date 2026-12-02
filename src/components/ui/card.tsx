@@ -34,7 +34,7 @@ export function CardTitle({
   className?: string;
 }) {
   return (
-    <h3 className={`text-lg font-semibold text-slate-100 tracking-tight ${className}`}>
+    <h3 className={`text-lg font-semibold font-display text-slate-100 tracking-tight ${className}`}>
       {children}
     </h3>
   );
@@ -68,7 +68,7 @@ export function CardFooter({
   className?: string;
 }) {
   return (
-    <div className={`p-6 pt-0 border-t border-slate-800/60 mt-4 flex items-center justify-between ${className}`}>
+    <div className={`p-6 pt-4 border-t border-slate-800/60 mt-4 flex items-center justify-between ${className}`}>
       {children}
     </div>
   );

@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
@@ -222,9 +223,11 @@ export default async function CourseDetailPage({
         <div className="lg:col-span-1">
           <div className="sticky top-24 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
             <div className="relative h-48 w-full bg-slate-800">
-              <img
+              <Image
                 src={course.thumbnailUrl}
                 alt={course.title}
+                fill
+                sizes="(max-width: 1024px) 100vw, 33vw"
                 className="w-full h-full object-cover"
               />
             </div>

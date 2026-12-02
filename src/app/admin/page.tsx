@@ -3,9 +3,9 @@ import { prisma } from "@/lib/db/prisma";
 import { formatPaise } from "@/lib/formatters";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   TrendingUp,
-  Receipt,
   RotateCcw,
   ShieldCheck,
   Percent,
@@ -22,7 +22,11 @@ export default async function AdminAnalyticsPage() {
       payments: true,
       refundRequests: true,
     },
+    orderBy: { createdAt: "desc" },
   });
+
+  const liveOrders = orders.filter((o) => !o.isDemo);
+  const demoOrders = orders.filter((o) => o.isDemo);
 
   const totalGrossPaise = orders.reduce((sum, o) => sum + o.grossAmountPaise, 0);
   const totalTaxPaise = orders.reduce((sum, o) => sum + o.taxAmountPaise, 0);
@@ -32,29 +36,42 @@ export default async function AdminAnalyticsPage() {
   const estimatedProviderFeesPaise = Math.round(totalGrossPaise * 0.02);
 
   // Net Proceeds = Gross - Taxes - Provider Fees - Settled Refunds
-  const netProceedsPaise = totalGrossPaise - totalTaxPaise - estimatedProviderFeesPaise - totalRefundedPaise;
+  const netProceedsPaise =
+    totalGrossPaise - totalTaxPaise - estimatedProviderFeesPaise - totalRefundedPaise;
 
   const completedCount = orders.filter((o) => o.status === "COMPLETED").length;
-  const refundedCount = orders.filter((o) => o.status === "REFUNDED").length;
+  const refundedCount = orders.filter(
+    (o) => o.status === "REFUNDED" || o.status === "PARTIALLY_REFUNDED"
+  ).length;
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-          Financial Analytics & Reconciliation
-        </h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Strict paise-precision arithmetic separating gross revenue, GST taxes, estimated provider fees, and settled customer refunds.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold font-display text-white tracking-tight">
+            Financial Analytics &amp; Reconciliation
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Strict paise-precision arithmetic separating gross revenue, GST taxes, estimated provider fees, and settled customer refunds.
+          </p>
+        </div>
+
+        <a href="/api/admin/analytics/export" download>
+          <Button variant="outline" size="sm">
+            <Download className="w-3.5 h-3.5 mr-1.5" />
+            Export Sanitized CSV
+          </Button>
+        </a>
       </div>
 
-      {/* Demo Warning Banner */}
-      <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex items-center space-x-3 text-xs text-amber-300">
-        <AlertTriangle className="w-5 h-5 shrink-0" />
-        <div>
-          <strong>Development Mode:</strong> Transactions currently reflect synthetic sandbox test events labelled <code>DEMO — NOT A REAL TRANSACTION</code>. Production analytics populate exclusively after live merchant credentials are configured.
+      {demoOrders.length > 0 && (
+        <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex items-center space-x-3 text-xs text-amber-300">
+          <AlertTriangle className="w-5 h-5 shrink-0" />
+          <div>
+            <strong>Sandbox Demarcation:</strong> {demoOrders.length} order(s) in this view are synthetic sandbox records tagged <code>DEMO</code> ({liveOrders.length} live).
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Financial Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -63,7 +80,7 @@ export default async function AdminAnalyticsPage() {
             <span>Gross Sales</span>
             <TrendingUp className="w-4 h-4 text-indigo-400" />
           </div>
-          <div className="text-2xl font-black text-white mt-2">
+          <div className="text-2xl font-black font-display text-white mt-2">
             {formatPaise(totalGrossPaise)}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
@@ -76,7 +93,7 @@ export default async function AdminAnalyticsPage() {
             <span>Taxes (18% GST Reserve)</span>
             <Percent className="w-4 h-4 text-slate-400" />
           </div>
-          <div className="text-2xl font-black text-white mt-2">
+          <div className="text-2xl font-black font-display text-white mt-2">
             {formatPaise(totalTaxPaise)}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
@@ -89,11 +106,11 @@ export default async function AdminAnalyticsPage() {
             <span>Settled Customer Refunds</span>
             <RotateCcw className="w-4 h-4 text-rose-400" />
           </div>
-          <div className="text-2xl font-black text-rose-400 mt-2">
+          <div className="text-2xl font-black font-display text-rose-400 mt-2">
             -{formatPaise(totalRefundedPaise)}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
-            {refundedCount} Fully refunded orders
+            {refundedCount} Refunded orders
           </div>
         </Card>
 
@@ -102,11 +119,11 @@ export default async function AdminAnalyticsPage() {
             <span>Net Retained Proceeds</span>
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
           </div>
-          <div className="text-2xl font-black text-emerald-400 mt-2">
+          <div className="text-2xl font-black font-display text-emerald-400 mt-2">
             {formatPaise(netProceedsPaise)}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">
-            Excl. 2% gateway fee ({formatPaise(estimatedProviderFeesPaise)})
+            Excl. ~2% est. fee ({formatPaise(estimatedProviderFeesPaise)})
           </div>
         </Card>
       </div>
@@ -115,7 +132,7 @@ export default async function AdminAnalyticsPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-base">Order Ledger & Tax Reconciliation</CardTitle>
+            <CardTitle className="text-base">Order Ledger &amp; Tax Reconciliation</CardTitle>
             <p className="text-xs text-slate-400 mt-0.5">
               Individual transaction receipts calculated with paise accuracy.
             </p>
@@ -143,9 +160,16 @@ export default async function AdminAnalyticsPage() {
                   return (
                     <tr key={o.id} className="hover:bg-slate-850/40">
                       <td className="py-3 px-4 font-semibold text-white">
-                        {o.publicOrderId}
+                        <div className="flex items-center gap-2">
+                          <span>{o.publicOrderId}</span>
+                          {o.isDemo && (
+                            <Badge variant="warning" className="font-sans text-[9px]">
+                              DEMO
+                            </Badge>
+                          )}
+                        </div>
                       </td>
-                      <td className="py-3 px-4 font-sans max-w-[150px] truncate text-slate-300">
+                      <td className="py-3 px-4 font-sans max-w-[160px] truncate text-slate-300">
                         {item?.title || "Course"}
                       </td>
                       <td className="py-3 px-4 text-slate-400">

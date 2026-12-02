@@ -21,7 +21,7 @@ Default seeded administrator:
 3. **Refund Review Flow (`/admin/refunds`)**:
    - Review incoming refund requests with customer notes and usage breakdown.
    - Approve or reject with structured reasons.
-   - Execute provider refund actions in sandbox/production with idempotency keys.
+   - Execute provider refund actions with idempotency keys.
 
 4. **Financial Reconciliation & Analytics (`/admin/analytics`)**:
    - View gross sales, GST tax reserves, provider processing fees, refunded capital, and net retained proceeds.

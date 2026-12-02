@@ -14,6 +14,7 @@ model User {
   passwordHash      String
   role              String            @default("LEARNER") // LEARNER | CONTENT_MANAGER | ADMIN
   avatarUrl         String?
+  googleId          String?           @unique
   emailVerifiedAt   DateTime?
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
@@ -186,7 +187,8 @@ model Order {
   netAmountPaise      Int             // Amount excluding taxes
   refundedAmountPaise Int             @default(0) // Total refunded so far
   status              String          @default("PENDING") // PENDING | COMPLETED | FAILED | REFUNDED | PARTIALLY_REFUNDED
-  isDemo              Boolean         @default(true) // DEMO — NOT A REAL TRANSACTION
+  billingInterval     String?         // MONTHLY | YEARLY
+  isDemo              Boolean         @default(false) // True only for sandbox/demo orders
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
 
@@ -218,14 +220,16 @@ model Payment {
   orderId             String
   order               Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   provider            String   // RAZORPAY | PHONEPE | DEMO_SANDBOX
-  providerPaymentId   String?  // Internal reference only
+  providerOrderId     String?  // Provider-issued order identifier
+  providerPaymentId   String?  // Internal provider payment reference
   paymentMethod       String   // UPI | CARD | NETBANKING
   maskedReference     String   // e.g. "user***@okaxis" or "•••• 4242"
-  status              String   @default("SUCCESS") // SUCCESS | FAILED
-  signatureVerified   Boolean  @default(true)
-  capturedAt          DateTime @default(now())
+  status              String   @default("PENDING") // PENDING | SUCCESS | FAILED
+  signatureVerified   Boolean  @default(false)
+  capturedAt          DateTime?
 
   @@index([orderId])
+  @@index([providerOrderId])
 }
 
 model RefundRequest {
@@ -269,21 +273,27 @@ model RefundTransaction {
 }
 
 model SupportTicket {
-  id            String   @id @default(cuid())
-  publicTicketId String  @unique // e.g. "TICK-8392"
-  userId        String?
-  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  name          String
-  email         String
-  category      String   // BILLING | REFUND | COURSE_CONTENT | TECHNICAL
-  subject       String
-  message       String
-  status        String   @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED | CLOSED
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             String    @id @default(cuid())
+  publicTicketId String    @unique // e.g. "TICK-2026-8392"
+  userId         String?
+  user           User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name           String
+  email          String
+  phone          String?
+  category       String    // BILLING | REFUND | COURSE_CONTENT | TECHNICAL | DIRECT_FOUNDER
+  priority       String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  subject        String
+  message        String
+  status         String    @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED | CLOSED
+  adminNote      String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@index([publicTicketId])
   @@index([email])
+  @@index([status])
+  @@index([userId])
 }
 
 model Notification {

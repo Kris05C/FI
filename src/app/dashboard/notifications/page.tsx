@@ -3,15 +3,14 @@ import Link from "next/link";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/formatters";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { MarkAllReadButton } from "./mark-read-button";
 import {
   Bell,
   CheckCircle,
   AlertCircle,
-  CreditCard,
   RotateCcw,
-  Sparkles,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +23,8 @@ export default async function DashboardNotificationsPage() {
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
   });
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -40,13 +41,16 @@ export default async function DashboardNotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-          Notifications & Activity
-        </h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Real-time alerts regarding your course enrolments, renewals, and refund state updates.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold font-display text-white tracking-tight">
+            Notifications &amp; Activity
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Real-time alerts regarding your course enrolments, renewals, and refund state updates.
+          </p>
+        </div>
+        <MarkAllReadButton unreadCount={unreadCount} />
       </div>
 
       {notifications.length === 0 ? (
@@ -60,13 +64,21 @@ export default async function DashboardNotificationsPage() {
       ) : (
         <div className="space-y-3">
           {notifications.map((n) => (
-            <Card key={n.id} className="p-4 flex items-start space-x-4">
+            <Card
+              key={n.id}
+              className={`p-4 flex items-start space-x-4 ${
+                n.read ? "opacity-80" : "border-indigo-500/30 bg-indigo-950/15"
+              }`}
+            >
               <div className="p-2 bg-slate-950 rounded-xl border border-slate-800 shrink-0 mt-0.5">
                 {getIcon(n.type)}
               </div>
               <div className="flex-1 space-y-1">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-semibold text-white">{n.title}</h4>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-sm font-semibold text-white">{n.title}</h4>
+                    {!n.read && <Badge variant="brand" className="text-[10px]">New</Badge>}
+                  </div>
                   <span className="text-[11px] text-slate-500">
                     {formatDateTime(n.createdAt)}
                   </span>

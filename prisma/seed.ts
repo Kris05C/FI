@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("🌱 Seeding database for FI platform...");
 
-  // 1. Clean existing demo data
+  // 1. Clean existing seed data
   await prisma.webhookEvent.deleteMany();
   await prisma.auditLog.deleteMany();
   await prisma.notification.deleteMany();
@@ -33,7 +33,7 @@ async function main() {
   const adminUser = await prisma.user.create({
     data: {
       email: "chaurasiyakrishn05@gmail.com",
-      name: "Krishna Sharma",
+      name: "Krishna Chaurasiya",
       role: "ADMIN",
       passwordHash: defaultPasswordHash,
       emailVerifiedAt: new Date(),
@@ -60,7 +60,7 @@ async function main() {
     },
   });
 
-  console.log("✓ Created initial users (Admin: Krishna Sharma)");
+  console.log("✓ Created initial users (Admin: Krishna Chaurasiya)");
 
   // 3. AI Subscription Plans
   const plansData = [
@@ -111,6 +111,21 @@ async function main() {
       ]),
     },
     {
+      slug: "professional",
+      name: "Professional Engineer",
+      description: "For senior engineers and tech leads needing high-volume AI assistance.",
+      monthlyPricePaise: 399900, // ₹3,999.00
+      yearlyPricePaise: 3999000, // ₹39,990.00
+      monthlyQuotaUnits: 12000,
+      popular: false,
+      featuresJson: JSON.stringify([
+        "12,000 AI coding & architecture queries/mo",
+        "Advanced security & compliance scans",
+        "Dedicated onboarding engineer",
+        "Priority support (<4h response)",
+      ]),
+    },
+    {
       slug: "team",
       name: "Team & Enterprise",
       description: "Shared centralized billing and high-throughput quotas for engineering teams.",
@@ -147,7 +162,7 @@ async function main() {
       pricePaise: 499900, // ₹4,999.00
       originalPricePaise: 899900, // ₹8,999.00
       thumbnailUrl: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80",
-      instructorName: "Krishna Sharma",
+      instructorName: "Krishna Chaurasiya",
       instructorRole: "Founder & Full-Stack Architect, FI",
       instructorBio: "Systems engineer specializing in high-performance web applications and agentic workflows.",
       refundWindowDays: 14,
@@ -339,7 +354,7 @@ async function main() {
     },
   });
 
-  // 8. Completed Order & Receipt (DEMO — NOT A REAL TRANSACTION)
+  // 8. Completed demo order and receipt
   const order1 = await prisma.order.create({
     data: {
       publicOrderId: "ORD-2026-78219",
@@ -347,8 +362,8 @@ async function main() {
       itemType: "COURSE",
       currency: "INR",
       grossAmountPaise: 499900,
-      taxAmountPaise: 76255, // 18% GST portion
-      netAmountPaise: 423645,
+      taxAmountPaise: 76256, // Math.round((499900 * 18) / 118)
+      netAmountPaise: 423644,
       status: "COMPLETED",
       isDemo: true,
       items: {
@@ -364,17 +379,20 @@ async function main() {
         create: [
           {
             provider: "DEMO_SANDBOX",
+            providerOrderId: "demo_order_ORD-2026-78219",
+            providerPaymentId: "demo_pay_ORD-2026-78219",
             paymentMethod: "UPI",
             maskedReference: "alex***@oksbi",
             status: "SUCCESS",
             signatureVerified: true,
+            capturedAt: new Date(),
           },
         ],
       },
     },
   });
 
-  // 9. Second Order with Refund Under Review (DEMO — NOT A REAL TRANSACTION)
+  // 9. Second demo order with refund under review
   const order2 = await prisma.order.create({
     data: {
       publicOrderId: "ORD-2026-55102",
@@ -382,9 +400,9 @@ async function main() {
       itemType: "COURSE",
       currency: "INR",
       grossAmountPaise: 399900,
-      taxAmountPaise: 61001,
-      netAmountPaise: 338899,
-      status: "PENDING",
+      taxAmountPaise: 61002,
+      netAmountPaise: 338898,
+      status: "COMPLETED",
       isDemo: true,
       items: {
         create: [
@@ -399,10 +417,13 @@ async function main() {
         create: [
           {
             provider: "DEMO_SANDBOX",
+            providerOrderId: "demo_order_ORD-2026-55102",
+            providerPaymentId: "demo_pay_ORD-2026-55102",
             paymentMethod: "CARD",
             maskedReference: "•••• 4242",
             status: "SUCCESS",
             signatureVerified: true,
+            capturedAt: new Date(),
           },
         ],
       },
@@ -416,7 +437,7 @@ async function main() {
       userId: learnerUser.id,
       amountPaise: 399900,
       reason: "Accidental duplicate enrolment by company purchasing department",
-      details: "DEMO: Requested refund within the 14-day window. Testing admin approval flow.",
+      details: "DEMO: Requested refund within the 14-day window.",
       status: "under_review",
     },
   });
@@ -467,7 +488,7 @@ async function main() {
     },
   });
 
-  console.log("✓ Created demo orders, refund request, notifications, and audit records.");
+  console.log("✓ Created orders, refund request, notifications, and audit records.");
   console.log("🎉 Seed finished successfully!");
 }
 

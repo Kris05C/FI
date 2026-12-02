@@ -1,20 +1,23 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { prisma } from "@/lib/db/prisma";
 import { formatPaise } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { Clock, Search, BookOpen, Filter } from "lucide-react";
+import { Tilt3DCard, ScrollReveal } from "@/components/ui/motion";
+import { Clock, Search, BookOpen, ArrowUpDown, Sparkles } from "lucide-react";
+import { COURSE_CATEGORIES, COURSE_LEVELS } from "@/config/courses";
 
 export const dynamic = "force-dynamic";
 
 export default async function CoursesCataloguePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; level?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; level?: string; sort?: string }>;
 }) {
-  const { q, category, level } = await searchParams;
+  const { q, category, level, sort = "newest" } = await searchParams;
 
   const whereClause: any = { published: true };
 
@@ -34,9 +37,18 @@ export default async function CoursesCataloguePage({
     ];
   }
 
+  const orderBy =
+    sort === "price_asc"
+      ? ({ pricePaise: "asc" } as const)
+      : sort === "price_desc"
+      ? ({ pricePaise: "desc" } as const)
+      : sort === "duration_desc"
+      ? ({ durationHours: "desc" } as const)
+      : ({ createdAt: "desc" } as const);
+
   const courses = await prisma.course.findMany({
     where: whereClause,
-    orderBy: { createdAt: "desc" },
+    orderBy,
     include: {
       modules: {
         include: { lessons: true },
@@ -44,53 +56,76 @@ export default async function CoursesCataloguePage({
     },
   });
 
-  const categories = [
-    { label: "All Topics", value: "all" },
-    { label: "Artificial Intelligence", value: "Artificial Intelligence" },
-    { label: "Cloud & DevOps", value: "Cloud & DevOps" },
-    { label: "Frontend Engineering", value: "Frontend Engineering" },
-  ];
-
-  const levels = [
-    { label: "All Levels", value: "all" },
-    { label: "Beginner", value: "BEGINNER" },
-    { label: "Intermediate", value: "INTERMEDIATE" },
-    { label: "Advanced", value: "ADVANCED" },
-  ];
+  const buildFilterHref = (nextCat: string) => {
+    const sp = new URLSearchParams();
+    if (q) sp.set("q", q);
+    if (nextCat && nextCat !== "all") sp.set("category", nextCat);
+    if (level && level !== "all") sp.set("level", level);
+    if (sort && sort !== "newest") sp.set("sort", sort);
+    const qs = sp.toString();
+    return qs ? `/courses?${qs}` : "/courses";
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       {/* Header */}
-      <div className="max-w-3xl mb-10">
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-          Technology Course Catalogue
-        </h1>
-        <p className="text-slate-400 mt-2 text-base leading-relaxed">
-          Production-proven engineering courses taught through real-world system implementations. All courses backed by our transparent 14-day refund policy.
-        </p>
+      <ScrollReveal>
+        <div className="max-w-3xl mb-8">
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold mb-3">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Curated Engineering Tracks</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold font-display text-white tracking-tight">
+            Technology Course Catalogue
+          </h1>
+          <p className="text-slate-400 mt-2 text-base leading-relaxed">
+            Production-proven engineering courses taught through real-world system implementations. Backed by our transparent 14-day refund policy.
+          </p>
+        </div>
+      </ScrollReveal>
+
+      {/* Quick Category Chips */}
+      <div className="flex flex-wrap gap-2 mb-5">
+        {COURSE_CATEGORIES.map((c) => {
+          const isActive = (category || "all") === c.value;
+          return (
+            <Link
+              key={c.value}
+              href={buildFilterHref(c.value)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all border ${
+                isActive
+                  ? "bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/25"
+                  : "bg-slate-900/70 text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white"
+              }`}
+            >
+              {c.label}
+            </Link>
+          );
+        })}
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-8 shadow-sm">
-        <form method="GET" className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="relative md:col-span-2">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+      {/* Filter, Search and Sort Bar */}
+      <div className="bg-slate-900/80 backdrop-blur-sm border border-slate-800 rounded-2xl p-4 mb-8 shadow-sm">
+        <form method="GET" className="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+          <div className="relative md:col-span-5">
+            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               name="q"
               defaultValue={q || ""}
               placeholder="Search courses by topic, tool, or keyword..."
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full h-10 bg-slate-950 border border-slate-700 rounded-xl pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
 
-          <div>
+          <div className="md:col-span-2">
             <select
               name="category"
               defaultValue={category || "all"}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              aria-label="Filter by category"
+              className="w-full h-10 bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
-              {categories.map((c) => (
+              {COURSE_CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
                 </option>
@@ -98,23 +133,54 @@ export default async function CoursesCataloguePage({
             </select>
           </div>
 
-          <div className="flex gap-2">
+          <div className="md:col-span-2">
             <select
               name="level"
               defaultValue={level || "all"}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              aria-label="Filter by level"
+              className="w-full h-10 bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
-              {levels.map((l) => (
+              {COURSE_LEVELS.map((l) => (
                 <option key={l.value} value={l.value}>
                   {l.label}
                 </option>
               ))}
             </select>
-            <Button type="submit" variant="secondary" size="md">
-              Filter
+          </div>
+
+          <div className="md:col-span-3 flex gap-2">
+            <div className="relative flex-1">
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                name="sort"
+                defaultValue={sort}
+                aria-label="Sort courses"
+                className="w-full h-10 bg-slate-950 border border-slate-700 rounded-xl pl-8 pr-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="newest">Newest</option>
+                <option value="price_asc">Price: Low → High</option>
+                <option value="price_desc">Price: High → Low</option>
+                <option value="duration_desc">Longest Duration</option>
+              </select>
+            </div>
+            <Button type="submit" variant="primary" size="md" className="h-10 shrink-0">
+              Apply
             </Button>
           </div>
         </form>
+      </div>
+
+      {/* Results Count */}
+      <div className="flex items-center justify-between text-xs text-slate-400 mb-6">
+        <span>
+          Showing <strong className="text-white">{courses.length}</strong>{" "}
+          {courses.length === 1 ? "course" : "courses"}
+        </span>
+        {(q || (category && category !== "all") || (level && level !== "all")) && (
+          <Link href="/courses" className="text-indigo-400 hover:text-indigo-300 font-medium">
+            Reset all filters
+          </Link>
+        )}
       </div>
 
       {/* Results Grid */}
@@ -134,66 +200,91 @@ export default async function CoursesCataloguePage({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {courses.map((course) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+          {courses.map((course, idx) => {
             const lessonCount = course.modules.reduce(
               (acc, m) => acc + m.lessons.length,
               0
             );
+            const discountPct =
+              course.originalPricePaise > course.pricePaise
+                ? Math.round(
+                    ((course.originalPricePaise - course.pricePaise) /
+                      course.originalPricePaise) *
+                      100
+                  )
+                : 0;
 
             return (
-              <Card key={course.id} className="flex flex-col group hover:border-indigo-500/40">
-                <div className="relative h-48 w-full bg-slate-800 overflow-hidden">
-                  <img
-                    src={course.thumbnailUrl}
-                    alt={course.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute top-3 right-3">
-                    <Badge variant="brand">{course.category}</Badge>
-                  </div>
-                </div>
+              <ScrollReveal key={course.id} delay={(idx % 3) * 90}>
+                <Tilt3DCard className="h-full" intensity={7}>
+                  <Card className="h-full flex flex-col group glass-card hover:border-indigo-500/40">
+                    <div className="relative h-48 w-full bg-slate-800 overflow-hidden">
+                      <Image
+                        src={course.thumbnailUrl}
+                        alt={course.title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
+                      <div className="absolute top-3 left-3">
+                        <Badge variant="brand">{course.category}</Badge>
+                      </div>
+                      {discountPct > 0 && (
+                        <div className="absolute top-3 right-3">
+                          <Badge variant="success" className="text-[10px]">
+                            {discountPct}% OFF
+                          </Badge>
+                        </div>
+                      )}
+                    </div>
 
-                <CardHeader>
-                  <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-                    <span className="flex items-center">
-                      <Clock className="w-3.5 h-3.5 mr-1" />
-                      {course.durationHours} Hours • {lessonCount} Lessons
-                    </span>
-                    <Badge variant="neutral">{course.level}</Badge>
-                  </div>
-                  <CardTitle className="line-clamp-1 group-hover:text-indigo-300 transition-colors">
-                    {course.title}
-                  </CardTitle>
-                  <CardDescription className="line-clamp-2">
-                    {course.subtitle}
-                  </CardDescription>
-                </CardHeader>
+                    <CardHeader>
+                      <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
+                        <span className="flex items-center">
+                          <Clock className="w-3.5 h-3.5 mr-1 text-indigo-400" />
+                          {course.durationHours}h • {lessonCount} Lessons
+                        </span>
+                        <Badge variant="neutral">{course.level}</Badge>
+                      </div>
+                      <CardTitle className="line-clamp-1 group-hover:text-indigo-300 transition-colors">
+                        {course.title}
+                      </CardTitle>
+                      <CardDescription className="line-clamp-2">
+                        {course.subtitle}
+                      </CardDescription>
+                    </CardHeader>
 
-                <CardContent className="mt-auto">
-                  <div className="text-xs text-slate-400">
-                    Instructor: <span className="text-slate-200 font-medium">{course.instructorName}</span>
-                  </div>
-                </CardContent>
+                    <CardContent className="flex-1 pt-0">
+                      <div className="text-xs text-slate-400">
+                        Instructor:{" "}
+                        <span className="text-slate-200 font-medium">
+                          {course.instructorName}
+                        </span>
+                      </div>
+                    </CardContent>
 
-                <CardFooter className="pt-4 border-t border-slate-800/80">
-                  <div className="flex items-baseline space-x-2">
-                    <span className="text-xl font-bold text-white">
-                      {formatPaise(course.pricePaise)}
-                    </span>
-                    {course.originalPricePaise > course.pricePaise && (
-                      <span className="text-xs text-slate-500 line-through">
-                        {formatPaise(course.originalPricePaise)}
-                      </span>
-                    )}
-                  </div>
-                  <Link href={`/courses/${course.slug}`}>
-                    <Button variant="primary" size="sm">
-                      View Curriculum
-                    </Button>
-                  </Link>
-                </CardFooter>
-              </Card>
+                    <CardFooter className="pt-4 mt-auto border-t border-slate-800/80">
+                      <div className="flex items-baseline space-x-2">
+                        <span className="text-xl font-bold font-display text-white">
+                          {formatPaise(course.pricePaise)}
+                        </span>
+                        {course.originalPricePaise > course.pricePaise && (
+                          <span className="text-xs text-slate-500 line-through">
+                            {formatPaise(course.originalPricePaise)}
+                          </span>
+                        )}
+                      </div>
+                      <Link href={`/courses/${course.slug}`}>
+                        <Button variant="primary" size="sm" className="btn-shimmer">
+                          View Curriculum
+                        </Button>
+                      </Link>
+                    </CardFooter>
+                  </Card>
+                </Tilt3DCard>
+              </ScrollReveal>
             );
           })}
         </div>
