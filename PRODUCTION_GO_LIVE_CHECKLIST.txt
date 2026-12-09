@@ -1,0 +1,440 @@
+================================================================================
+FI PLATFORM — BEGINNER-FRIENDLY STEP-BY-STEP GO-LIVE GUIDE
+================================================================================
+Project Folder : C:\Projects\FI
+Founder & CEO  : Krishna Chaurasiya (chaurasiyakrishn05@gmail.com | +91 7559315089)
+CFO & Finance  : Shree (edeathshree27@gmail.com)
+
+WHO THIS GUIDE IS FOR:
+You do NOT need to be an expert to take this website live. Just follow Steps 1 to 10
+in exact order. Do not skip steps, and keep a notepad open to copy-paste your keys
+while setting up accounts.
+
+IMPORTANT SAFETY RULE:
+NEVER share or upload your `.env` file, database password, AUTH_SECRET, Razorpay
+secret keys, or Gmail App Password anywhere public (not on GitHub, WhatsApp, or
+screenshots).
+
+
+================================================================================
+STEP 1: UNDERSTAND WHICH FILES CONTROL WHAT (YOUR QUICK MAP)
+================================================================================
+Before changing anything, here is what each important file in C:\Projects\FI does:
+
+  1. C:\Projects\FI\.env
+     -> Holds all private passwords and API keys on your computer.
+     -> NOTE: When you deploy online (e.g., on Vercel), you will paste these same
+        variables into Vercel's "Environment Variables" settings page.
+
+  2. C:\Projects\FI\prisma\schema.prisma
+     -> Defines your database tables (Users, Courses, Orders, Payments, Refunds).
+     -> Currently set to "sqlite" (a local file `dev.db` on your PC).
+     -> For a live website, you MUST switch this to "postgresql" (Supabase).
+
+  3. C:\Projects\FI\src\config\brand.ts
+     -> Controls your Brand Name ("Fi"), CEO Name, Email, Phone, and CFO details.
+     -> Already updated with Krishna Chaurasiya, +91 7559315089,
+        chaurasiyakrishn05@gmail.com, and edeathshree27@gmail.com.
+
+  4. C:\Projects\FI\src\app\legal\
+     -> Contains 3 legal pages:
+        * terms/page.tsx         (Terms of Service)
+        * privacy/page.tsx       (Privacy Policy)
+        * refund-policy/page.tsx (Refund & Cancellation Policy)
+
+  5. C:\Projects\FI\src\app\layout.tsx
+     -> Controls site title, SEO description, Google verification, and logo/banner
+        image paths (`/logo.png` and `/og-image.png`).
+
+  6. C:\Projects\FI\public\
+     -> Put your website images here (logo.png, og-image.png, favicon.ico).
+     -> (Right now you should create this folder if it does not exist and add your
+        images inside it.)
+
+
+================================================================================
+STEP 2: SET UP YOUR LIVE DATABASE ON SUPABASE (FREE TO START)
+================================================================================
+Right now your website saves data in a local file (`prisma/dev.db`) on your PC.
+A live website on the internet cannot use a local file on your laptop—it needs
+a cloud PostgreSQL database like Supabase.
+
+HOW TO DO IT (CLICK BY CLICK):
+  1. Go to https://supabase.com and sign in (or create a free account).
+  2. Click "New Project":
+     - Name: fi-production
+     - Database Password: Create a strong password (ONLY letters and numbers,
+       avoid special symbols like @ # ? / so your connection URL doesn't break).
+       SAVE THIS PASSWORD IN YOUR NOTEPAD!
+     - Region: Choose "Mumbai (ap-south-1)" (fastest for India).
+     - Click "Create new project" and wait ~2 minutes.
+
+  3. Get your 2 Database URLs:
+     - On the left sidebar, click "Project Settings" (gear icon) -> "Database".
+     - Or click the "Connect" button at the top of the Supabase dashboard.
+     - Choose Type: "URI".
+     - You need TWO URLs:
+       (a) Transaction Pooler (Port 6543):
+           Looks like:
+           postgresql://postgres.abcdefg:[YOUR-PASSWORD]@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true
+           -> Replace [YOUR-PASSWORD] with your Supabase DB password.
+           -> Make sure `?pgbouncer=true` is at the end!
+           -> This becomes your `DATABASE_URL`.
+
+       (b) Session / Direct Connection (Port 5432):
+           Looks like:
+           postgresql://postgres.abcdefg:[YOUR-PASSWORD]@aws-0-ap-south-1.pooler.supabase.com:5432/postgres
+           -> Replace [YOUR-PASSWORD] with your Supabase DB password.
+           -> This becomes your `DIRECT_URL`.
+
+  4. Update `C:\Projects\FI\prisma\schema.prisma`:
+     Open `C:\Projects\FI\prisma\schema.prisma` in Notepad or VS Code.
+     Look at lines 1 to 4:
+       datasource db {
+         provider = "sqlite"
+         url      = env("DATABASE_URL")
+       }
+
+     Replace those 4 lines with:
+       datasource db {
+         provider  = "postgresql"
+         url       = env("DATABASE_URL")
+         directUrl = env("DIRECT_URL")
+       }
+     Save the file (Ctrl + S).
+
+  5. Update `C:\Projects\FI\.env` with your new `DATABASE_URL` and `DIRECT_URL`.
+     (Wait until Step 7 to push the tables, or run right after editing `.env`.)
+
+
+================================================================================
+STEP 3: SET UP REAL EMAIL SENDING (GMAIL SMTP APP PASSWORD)
+================================================================================
+Right now, when someone submits a support ticket on `/contact` or requests a
+password reset, it saves to your database, AND it tries to send emails to:
+  - You (CEO): chaurasiyakrishn05@gmail.com
+  - CFO: edeathshree27@gmail.com
+  - The customer (confirmation email)
+
+Why emails don't send yet:
+  In `.env`, `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` are blank!
+
+HOW TO FIX IT USING YOUR GMAIL (FREE & TAKES 3 MINUTES):
+  1. Go to https://myaccount.google.com/security using `chaurasiyakrishn05@gmail.com`.
+  2. Make sure "2-Step Verification" is turned ON. (Google requires this before
+     allowing App Passwords).
+  3. In the Google Account search bar at the top, type: `App passwords` and click it.
+  4. Enter app name: `Fi Website` and click "Create".
+  5. Google will show a 16-letter code like: `abcd efgh ijkl mnop`
+     Copy it (you can remove the spaces: `abcdefghijklmnop`).
+  6. Keep this 16-letter code in your notepad. You will put it in `SMTP_PASS`.
+  7. Your SMTP settings will be:
+       SMTP_HOST="smtp.gmail.com"
+       SMTP_PORT="587"
+       SMTP_USER="chaurasiyakrishn05@gmail.com"
+       SMTP_PASS="abcdefghijklmnop"
+       SMTP_FROM="Fi Support <chaurasiyakrishn05@gmail.com>"
+
+  (Optional later: When you get your own custom domain like `fi.in` and send >500
+   emails/day, switch SMTP to Resend.com or Brevo.com using the exact same
+   SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS variables.)
+
+
+================================================================================
+STEP 4: SET UP RAZORPAY FOR REAL PAYMENTS & REFUNDS
+================================================================================
+Right now your `.env` has `PAYMENT_PROVIDER="DEMO_SANDBOX"`. That is ONLY for
+fake testing so you don't spend real money while building. Before launching to
+customers, you MUST switch to real Razorpay.
+
+HOW TO SET UP RAZORPAY:
+  1. Go to https://razorpay.com and create a merchant account.
+  2. Complete KYC verification (PAN, Bank Account, Business Details / Website URL).
+     * Note: Razorpay checks your website's About, Contact, Terms, Privacy, and
+       Refund Policy pages during KYC! Good news: all 5 pages ALREADY exist on
+       your site (`/about`, `/contact`, `/legal/terms`, `/legal/privacy`,
+       `/legal/refund-policy`). Just make sure your site is deployed on a live
+       domain before submitting KYC to Razorpay.
+  3. Once KYC is approved, switch Razorpay dashboard toggle from "Test Mode" to
+     "Live Mode" (top bar).
+  4. Go to "Account & Settings" -> "API Keys" -> Click "Generate Live Key":
+     - Copy Key Id (starts with `rzp_live_...`) -> goes into `RAZORPAY_KEY_ID`
+     - Copy Key Secret -> goes into `RAZORPAY_KEY_SECRET` (save immediately;
+       Razorpay only shows it once!).
+  5. Set up the Webhook (VERY IMPORTANT — this confirms payments even if a user
+     closes their browser right after paying via UPI):
+     - In Razorpay Dashboard, go to "Account & Settings" -> "Webhooks".
+     - Click "+ Add New Webhook".
+     - Webhook URL: `https://yourdomain.com/api/webhooks/payment`
+       (Replace `yourdomain.com` with your real domain name!)
+     - Secret: Invent a strong random password (e.g. `fi_whsec_948271_secret`)
+       and save it -> goes into `RAZORPAY_WEBHOOK_SECRET`.
+     - Under "Active Events", check these 3 boxes:
+         [x] payment.captured
+         [x] payment.failed
+         [x] refund.processed
+     - Click "Create Webhook".
+
+  6. IMPORTANT CHECK ABOUT TAX (GST):
+     - Look at `src/app/api/payments/checkout/route.ts` line 67:
+       `const taxAmountPaise = Math.round((grossAmountPaise * 18) / 118);`
+     - Currently, if a course costs ₹4,999, ₹4,999 is the TOTAL price the user
+       pays (18% GST is already included inside ₹4,999).
+     - Confirm with your CA/CFO (`edeathshree27@gmail.com`) whether prices are
+       GST-inclusive or if you want 18% added on top.
+
+
+================================================================================
+STEP 5: SET UP REAL AI (GEMINI OR OPENAI)
+================================================================================
+Right now `.env` has `AI_PROVIDER="MOCK"`, which gives a sample preview answer
+instead of real AI answers in the "AI Code Companion Console".
+
+HOW TO ENABLE REAL AI (CHOOSE ONE):
+  OPTION A — Google Gemini (Recommended & has a free tier):
+    1. Go to https://aistudio.google.com/app/apikey
+    2. Click "Create API key".
+    3. Copy the key.
+    4. In `.env` / Hosting Env Vars, set:
+         AI_PROVIDER="GEMINI"
+         AI_API_KEY="paste-your-gemini-key-here"
+
+  OPTION B — OpenAI (ChatGPT API):
+    1. Go to https://platform.openai.com/api-keys
+    2. Add billing credits and create a secret key.
+    3. In `.env` / Hosting Env Vars, set:
+         AI_PROVIDER="OPENAI"
+         AI_API_KEY="paste-your-openai-key-here"
+
+
+================================================================================
+STEP 6: OPTIONAL — GOOGLE SIGN-IN ("Continue with Google" BUTTON)
+================================================================================
+On `/auth/signin` and `/auth/signup`, there is a "Continue with Google" button.
+If you do NOT set up Google keys, clicking it shows a safe message asking users
+to sign in with email & password. To make "Continue with Google" work live:
+
+  1. Go to https://console.cloud.google.com/apis/credentials
+  2. Create a project (e.g., "Fi Platform").
+  3. Go to "OAuth consent screen" -> External -> Fill App Name ("Fi"), Support
+     Email (`chaurasiyakrishn05@gmail.com`), Developer Email -> Save.
+  4. Go to "Credentials" -> "+ Create Credentials" -> "OAuth client ID".
+  5. Application type: "Web application".
+  6. Under "Authorized redirect URIs", add BOTH:
+       - http://localhost:3000/api/auth/google/callback   (for local testing)
+       - https://yourdomain.com/api/auth/google/callback  (for live site)
+  7. Copy Client ID -> `GOOGLE_CLIENT_ID`
+     Copy Client Secret -> `GOOGLE_CLIENT_SECRET`
+
+
+================================================================================
+STEP 7: ADD YOUR REAL COURSE VIDEOS, IMAGES, AND LEGAL DETAILS
+================================================================================
+Right now, the project has sample/demo content so you can preview how everything
+looks. Before charging real customers, update these items:
+
+  [A] Add Brand Images to `C:\Projects\FI\public\`
+  ------------------------------------------------
+  Create a folder `C:\Projects\FI\public` (if missing) and add 3 files:
+    1. `public/logo.png`     -> Square logo of Fi (e.g. 512x512 PNG)
+    2. `public/og-image.png` -> Social share banner (1200x630 PNG) for WhatsApp/LinkedIn previews
+    3. `public/favicon.ico`  -> Small browser tab icon
+
+  [B] Add Real Videos to Paid Lessons
+  -----------------------------------
+  Currently, in `src/app/dashboard/learning/[courseId]/player-view.tsx` (lines
+  132-142) and `src/app/courses/[slug]/preview/[lessonId]/page.tsx` (lines
+  79-89), the video box is a visual placeholder frame.
+  Before selling paid courses:
+    - Host your videos securely on Vimeo (private domain-locked embed), Cloudflare
+      Stream, Mux, or a private Supabase Storage bucket.
+    - Store each video's URL in `Lesson.videoUrl` in the database and render an
+      HTML `<video>` or `<iframe>` player inside `player-view.tsx` and
+      `preview/[lessonId]/page.tsx`.
+    - If you store course thumbnail images on Supabase Storage or your own domain,
+      add that hostname inside `C:\Projects\FI\next.config.ts` under
+      `images.remotePatterns`.
+
+  [C] Update Legal Pages with Legal Counsel
+  -----------------------------------------
+  Open and review these 3 files:
+    1. `C:\Projects\FI\src\app\legal\refund-policy\page.tsx`
+       -> Remove the blue "Legal Policy Template" notice box at lines 7-17 once
+          you finalize your official refund policy.
+    2. `C:\Projects\FI\src\app\legal\terms\page.tsx`
+       -> Add your registered business name/address, GSTIN (if applicable), and
+          governing jurisdiction (e.g., Mumbai / Delhi / India).
+    3. `C:\Projects\FI\src\app\legal\privacy\page.tsx`
+       -> Confirm cookie/analytics disclosures match any tools you add later.
+
+  [D] Update Twitter/X Handle (Optional)
+  --------------------------------------
+  Open `C:\Projects\FI\src\app\layout.tsx` line 79:
+    creator: "@fi_platform" -> change to your real X/Twitter handle if different.
+
+
+================================================================================
+STEP 8: REMOVE DEMO DATA & CHANGE ADMIN PASSWORD (VERY IMPORTANT!)
+================================================================================
+Currently, your local database has test accounts with password `Password123!`
+and fake demo orders (`ORD-2026-78219`, `ORD-2026-55102`) marked as DEMO.
+
+WHEN SETTING UP YOUR LIVE PRODUCTION DATABASE (SUPABASE):
+  1. DO NOT run `prisma/seed.ts` or `src/data/seed.ts` as-is on your live
+     production database if you don't want fake users (`learner@fi.local`,
+     `alice@example.com`, etc.) and fake `DEMO` orders in your live analytics!
+  2. Instead, create YOUR real Admin account safely:
+     - Option 1: Sign up normally on your live site (`/auth/signup`) using
+       `chaurasiyakrishn05@gmail.com` and a STRONG password (not `Password123!`).
+       Then open Supabase Dashboard -> Table Editor -> `User` table -> find your
+       row -> change `role` from `LEARNER` to `ADMIN` -> Save!
+     - Option 2: If you already seeded demo data into Supabase, immediately:
+       (a) Log in as `chaurasiyakrishn05@gmail.com` -> go to `/dashboard/profile`
+           -> change your password immediately!
+       (b) In Supabase SQL Editor, delete demo rows:
+             DELETE FROM "Order" WHERE "isDemo" = true;
+             DELETE FROM "User" WHERE email IN ('learner@fi.local', 'curriculum@fi.local');
+  3. Add your real Courses & AI Plans:
+     - Courses can be created directly from `/admin/courses` ("Create New Course")
+       and edited/published anytime without touching code!
+     - Plans (`Free Explorer`, `Starter AI`, `Pro Engineer`, `Professional Engineer`,
+       `Team Enterprise`) are in the `Plan` table (you can edit prices in
+       Supabase Table Editor — remember: prices are stored in **PAISE**, so
+       ₹999 = `99900`, ₹2,499 = `249900`!).
+
+
+================================================================================
+STEP 9: HOW TO PUT IT LIVE ON VERCEL (EASIEST HOSTING FOR NEXT.JS)
+================================================================================
+1. Push your code to a PRIVATE GitHub repository:
+   - Make sure `.env` is NOT pushed (`.gitignore` already ignores `.env`).
+   - Run in PowerShell inside `C:\Projects\FI`:
+       git add .
+       git commit -m "chore: ready for deployment"
+       (Create a private repo on github.com and follow its `git remote add` & `git push` commands)
+
+2. Deploy on Vercel (https://vercel.com):
+   - Sign in to Vercel with GitHub -> Click "Add New..." -> "Project".
+   - Select your private `FI` GitHub repository -> Click "Import".
+   - BEFORE clicking "Deploy", expand **"Environment Variables"** and add EVERY
+     variable below:
+
+       NEXT_PUBLIC_APP_URL            = https://yourdomain.com   (or temporary https://yourapp.vercel.app first)
+       NODE_ENV                       = production
+       NEXT_PUBLIC_BRAND_NAME         = Fi
+       NEXT_PUBLIC_FOUNDER_NAME       = Krishna Chaurasiya
+       NEXT_PUBLIC_FOUNDER_EMAIL      = chaurasiyakrishn05@gmail.com
+       NEXT_PUBLIC_FOUNDER_PHONE      = +91 7559315089
+       NEXT_PUBLIC_FOUNDER_PHONE_RAW  = 7559315089
+       CFO_EMAIL                      = edeathshree27@gmail.com
+       CFO_NAME                       = Shree
+       DATABASE_URL                   = (your Supabase Pooler URI port 6543 with ?pgbouncer=true)
+       DIRECT_URL                     = (your Supabase Direct URI port 5432)
+       AUTH_SECRET                    = (your newly generated random 64-char secret)
+       PAYMENT_PROVIDER               = RAZORPAY
+       RAZORPAY_KEY_ID                = rzp_live_...
+       RAZORPAY_KEY_SECRET            = (your Razorpay live secret)
+       RAZORPAY_WEBHOOK_SECRET        = (your Razorpay webhook secret)
+       AI_PROVIDER                    = GEMINI
+       AI_API_KEY                     = (your Gemini API key)
+       AI_MONTHLY_COST_BUDGET_INR     = 5000
+       SMTP_HOST                      = smtp.gmail.com
+       SMTP_PORT                      = 587
+       SMTP_USER                      = chaurasiyakrishn05@gmail.com
+       SMTP_PASS                      = (your 16-char Gmail App Password)
+       SMTP_FROM                      = Fi Support <chaurasiyakrishn05@gmail.com>
+       GOOGLE_CLIENT_ID               = (your Google OAuth Client ID, if using Google login)
+       GOOGLE_CLIENT_SECRET           = (your Google OAuth Client Secret, if using Google login)
+
+   - Also under **Build & Development Settings**, set Build Command to:
+       `npx prisma generate && npm run build`
+   - Click **"Deploy"**!
+
+3. Push Database Tables to Supabase (run ONCE from your PC):
+   - Temporarily ensure your local `.env` has the Supabase `DATABASE_URL` and
+     `DIRECT_URL`, and `prisma/schema.prisma` has `provider = "postgresql"`.
+   - Open PowerShell in `C:\Projects\FI` and run:
+       npx.cmd prisma generate
+       npx.cmd prisma db push
+
+4. Connect your Custom Domain (e.g. `fi-learning.in` or `yourdomain.com`):
+   - In Vercel -> Project Settings -> Domains -> Add your domain -> follow the
+     DNS instructions (A record / CNAME) in GoDaddy/Namecheap/Cloudflare.
+   - Once your domain works on `https://yourdomain.com`, update
+     `NEXT_PUBLIC_APP_URL` in Vercel to `https://yourdomain.com` and redeploy!
+
+5. Note on Rate Limiting for High Traffic:
+   - `src/lib/security/rate-limit.ts` currently uses an in-memory Map. This is
+     fine when starting out, though on Vercel serverless functions each instance
+     has its own memory. Once traffic grows, upgrade `rate-limit.ts` to Upstash
+     Redis (https://upstash.com).
+
+
+================================================================================
+STEP 10: FINAL TESTING CHECKLIST AFTER GOING LIVE
+================================================================================
+Before sharing your website with the public, test every single item below on your
+live URL (`https://yourdomain.com`):
+
+  1. [ ] Health Check:
+         Open `https://yourdomain.com/api/health` in your browser.
+         Confirm it says:
+           "status": "ok"
+           "database": "connected"
+           "smtpConfigured": true
+
+  2. [ ] Sign Up & Sign In:
+         Create a test learner account -> log out -> log back in -> try visiting
+         `/admin` with that learner account -> confirm it blocks access!
+
+  3. [ ] Contact Form & Emails:
+         Go to `/contact` and submit a test inquiry.
+         Check BOTH inboxes:
+           - `chaurasiyakrishn05@gmail.com` (CEO)
+           - `edeathshree27@gmail.com` (CFO)
+           - Your test customer email
+         Check `/admin/tickets` to verify the ticket appears and status updates work.
+
+  4. [ ] Real ₹1 End-to-End Payment & Refund Test:
+         - Temporarily create a ₹1 test course in `/admin/courses` (or price = 1).
+         - Buy it using UPI on your live site!
+         - Confirm:
+             * Course unlocks immediately in `/dashboard/learning`
+             * Receipt appears in `/dashboard/orders` (and does NOT say DEMO)
+             * Order appears in `/admin` and `/admin/orders`
+         - Request a refund from `/dashboard/orders` -> approve it in `/admin/refunds`
+           -> confirm Razorpay processes the ₹1 refund back to your UPI!
+         - Unpublish/delete the ₹1 test course afterwards.
+
+  5. [ ] Mobile Check:
+         Open the live website on your phone -> check Home, Courses, Pricing,
+         Contact, Dashboard, and Admin pages look clean without sideways scrolling.
+
+  6. [ ] Local Pre-Push Verification Commands (run in `C:\Projects\FI`):
+         npx.cmd tsc --noEmit
+         npm.cmd run lint
+         npm.cmd test
+         npm.cmd run build
+
+
+================================================================================
+TROUBLESHOOTING QUICK FIXES
+================================================================================
+- "npm : File C:\Program Files\nodejs\npm.ps1 cannot be loaded..." on Windows:
+    Always use `npm.cmd` and `npx.cmd` instead of `npm` and `npx` in PowerShell!
+
+- "Razorpay credentials are not configured":
+    Check `PAYMENT_PROVIDER="RAZORPAY"` and verify `RAZORPAY_KEY_ID` and
+    `RAZORPAY_KEY_SECRET` have no extra spaces or quotes issues and do not
+    contain the word "placeholder".
+
+- Emails not arriving when testing `/contact`:
+    Check `/api/health` -> if `"smtpConfigured": false`, double check `SMTP_HOST`,
+    `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS` in `.env` (or Vercel Env Vars)
+    and restart/redeploy the server.
+
+- "Database disconnected" on `/api/health`:
+    Verify `DATABASE_URL` uses port `6543` with `?pgbouncer=true`, verify your
+    Supabase password has no unencoded `@` or `#` characters, and verify
+    `prisma/schema.prisma` uses `provider = "postgresql"`.
+================================================================================
