@@ -61,25 +61,27 @@ export default async function DashboardOverviewPage() {
   return (
     <div className="space-y-8">
       {/* Welcome Hero */}
-      <ScrollReveal>
-        <div className="bg-gradient-to-r from-indigo-900/40 via-slate-900 to-slate-900 border border-indigo-500/20 rounded-2xl p-6 sm:p-8 relative overflow-hidden">
-          <div className="hero-glow opacity-40" />
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold font-display text-white tracking-tight">
-                Welcome back, {user.name}!
-              </h1>
-              <p className="text-sm text-slate-300 mt-1">
-                Your Fi engineering learning dashboard and AI assistant workspace.
-              </p>
+      <ScrollReveal direction="cinema">
+        <Tilt3DCard intensity={4} className="rounded-2xl">
+          <div className="bg-gradient-to-r from-indigo-900/45 via-slate-900/90 to-slate-950 border border-indigo-500/25 rounded-2xl p-6 sm:p-8 relative overflow-hidden border-scan">
+            <div className="hero-glow opacity-55" />
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold font-display text-white tracking-tight">
+                  Welcome back, <span className="gradient-text">{user.name}</span>!
+                </h1>
+                <p className="text-sm text-slate-300 mt-1">
+                  Your Fi engineering learning dashboard and AI assistant workspace.
+                </p>
+              </div>
+              <Link href="/courses">
+                <Button size="sm" className="btn-primary-glow btn-shimmer">
+                  Explore More Courses
+                </Button>
+              </Link>
             </div>
-            <Link href="/courses">
-              <Button size="sm" className="btn-primary-glow">
-                Explore More Courses
-              </Button>
-            </Link>
           </div>
-        </div>
+        </Tilt3DCard>
       </ScrollReveal>
 
       {/* Metrics Row */}
@@ -114,8 +116,8 @@ export default async function DashboardOverviewPage() {
             color: "text-rose-400",
           },
         ].map((m, idx) => (
-          <ScrollReveal key={m.label} delay={idx * 70}>
-            <Tilt3DCard intensity={6} className="h-full">
+          <ScrollReveal key={m.label} delay={idx * 70} direction="cinema">
+            <Tilt3DCard intensity={7} className="h-full rounded-2xl">
               <Card className="p-4 h-full glass-card">
                 <div className="flex items-center justify-between text-xs text-slate-400">
                   <span>{m.label}</span>
@@ -125,7 +127,7 @@ export default async function DashboardOverviewPage() {
                   {m.val}
                 </div>
                 {m.sub && (
-                  <div className="text-[11px] text-slate-400 mt-0.5">{m.sub}</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5 font-mono">{m.sub}</div>
                 )}
               </Card>
             </Tilt3DCard>
@@ -135,114 +137,124 @@ export default async function DashboardOverviewPage() {
 
       {/* Continue Learning Feature Card */}
       {enrolments.length > 0 && (
-        <ScrollReveal delay={100}>
-          <Card className="border-indigo-500/30 overflow-hidden glass-card">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-xs uppercase font-bold tracking-wider text-indigo-400">
-                  Continue Learning
-                </span>
-                <span className="text-xs text-slate-400 font-mono">
-                  {enrolments[0].progressRate}% Complete
-                </span>
-              </div>
+        <ScrollReveal delay={100} direction="cinema">
+          <Tilt3DCard intensity={4} className="rounded-2xl">
+            <Card className="border-indigo-500/30 overflow-hidden glass-panel">
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-xs uppercase font-bold tracking-wider text-indigo-400">
+                    Continue Learning
+                  </span>
+                  <span className="text-xs text-slate-300 font-mono">
+                    {enrolments[0].progressRate}% Complete
+                  </span>
+                </div>
 
-              <h3 className="text-xl font-bold font-display text-white">
-                {enrolments[0].course.title}
-              </h3>
-              <p className="text-xs text-slate-400 mt-1 line-clamp-1">
-                {enrolments[0].course.subtitle}
-              </p>
+                <h3 className="text-xl font-bold font-display text-white">
+                  {enrolments[0].course.title}
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 line-clamp-1">
+                  {enrolments[0].course.subtitle}
+                </p>
 
-              <div className="w-full bg-slate-800 rounded-full h-2 mt-4 overflow-hidden">
-                <div
-                  className="bg-indigo-500 h-2 rounded-full transition-all duration-500 progress-bar-animated"
-                  style={{ width: `${Math.max(5, enrolments[0].progressRate)}%` }}
-                />
-              </div>
+                <div className="w-full bg-slate-800 rounded-full h-2.5 mt-4 overflow-hidden">
+                  <div
+                    className="bg-gradient-to-r from-indigo-500 to-emerald-400 h-2.5 rounded-full transition-all duration-500 progress-bar-animated"
+                    style={{ width: `${Math.max(5, enrolments[0].progressRate)}%` }}
+                  />
+                </div>
 
-              <div className="mt-6 flex flex-wrap justify-between items-center gap-3">
-                <span className="text-xs text-slate-400">
-                  Enrolled on {new Date(enrolments[0].enrolledAt).toLocaleDateString()}
-                </span>
-                <Link href={`/dashboard/learning/${enrolments[0].courseId}`}>
-                  <Button size="sm" className="btn-shimmer">
-                    Resume Lesson Player
-                    <Play className="w-3.5 h-3.5 ml-1.5" />
-                  </Button>
-                </Link>
+                <div className="mt-6 flex flex-wrap justify-between items-center gap-3">
+                  <span className="text-xs text-slate-400">
+                    Enrolled on {new Date(enrolments[0].enrolledAt).toLocaleDateString()}
+                  </span>
+                  <Link href={`/dashboard/learning/${enrolments[0].courseId}`}>
+                    <Button size="sm" className="btn-primary-glow btn-shimmer">
+                      Resume Lesson Player
+                      <Play className="w-3.5 h-3.5 ml-1.5" />
+                    </Button>
+                  </Link>
+                </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          </Tilt3DCard>
         </ScrollReveal>
       )}
 
       {/* Notifications & Recent Activity */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base">Recent Notifications</CardTitle>
-            <Link href="/dashboard/notifications" className="text-xs text-indigo-400 hover:underline">
-              View all
-            </Link>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {notifications.length === 0 ? (
-              <p className="text-xs text-slate-500">No new notifications.</p>
-            ) : (
-              notifications.map((n) => (
-                <div
-                  key={n.id}
-                  className={`p-3 rounded-xl border text-xs space-y-1 ${
-                    n.read
-                      ? "bg-slate-950/40 border-slate-800/60"
-                      : "bg-indigo-950/20 border-indigo-500/25"
-                  }`}
-                >
-                  <div className="font-semibold text-slate-200 flex items-center justify-between">
-                    <span>{n.title}</span>
-                    {!n.read && <span className="w-2 h-2 rounded-full bg-indigo-400" />}
-                  </div>
-                  <div className="text-slate-400">{n.message}</div>
+        <ScrollReveal delay={140} direction="cinema">
+          <Tilt3DCard intensity={4} className="h-full rounded-2xl">
+            <Card className="h-full glass-card">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className="text-base">Recent Notifications</CardTitle>
+                <Link href="/dashboard/notifications" className="text-xs text-indigo-400 hover:underline">
+                  View all
+                </Link>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {notifications.length === 0 ? (
+                  <p className="text-xs text-slate-500">No new notifications.</p>
+                ) : (
+                  notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      className={`p-3 rounded-xl border text-xs space-y-1 transition-colors ${
+                        n.read
+                          ? "bg-slate-950/40 border-slate-800/60"
+                          : "bg-indigo-950/25 border-indigo-500/30"
+                      }`}
+                    >
+                      <div className="font-semibold text-slate-200 flex items-center justify-between">
+                        <span>{n.title}</span>
+                        {!n.read && <span className="w-2 h-2 rounded-full bg-indigo-400" />}
+                      </div>
+                      <div className="text-slate-400">{n.message}</div>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          </Tilt3DCard>
+        </ScrollReveal>
+
+        <ScrollReveal delay={180} direction="cinema">
+          <Tilt3DCard intensity={4} className="h-full rounded-2xl">
+            <Card className="h-full glass-card">
+              <CardHeader>
+                <CardTitle className="text-base">AI Quota Status</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-slate-400">Monthly Usage:</span>
+                  <span className="font-mono font-bold text-white">
+                    {unitsUsed} / {quotaLimit} units ({quotaPercent}%)
+                  </span>
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">AI Quota Status</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-slate-400">Monthly Usage:</span>
-              <span className="font-mono font-bold text-white">
-                {unitsUsed} / {quotaLimit} units ({quotaPercent}%)
-              </span>
-            </div>
+                <div className="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+                  <div
+                    className={`h-3 rounded-full transition-all duration-500 progress-bar-animated ${
+                      quotaPercent > 80 ? "bg-amber-500" : "bg-gradient-to-r from-indigo-500 to-violet-400"
+                    }`}
+                    style={{ width: `${Math.max(5, quotaPercent)}%` }}
+                  />
+                </div>
 
-            <div className="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
-              <div
-                className={`h-3 rounded-full transition-all duration-500 progress-bar-animated ${
-                  quotaPercent > 80 ? "bg-amber-500" : "bg-indigo-500"
-                }`}
-                style={{ width: `${Math.max(5, quotaPercent)}%` }}
-              />
-            </div>
+                <p className="text-[11px] text-slate-400">
+                  Meter resets automatically on the next billing date. Server-side limits protect against overages.
+                </p>
 
-            <p className="text-[11px] text-slate-400">
-              Meter resets automatically on the next billing date. Server-side limits protect against overages.
-            </p>
-
-            <Link href="/dashboard/ai-plan" className="block pt-2">
-              <Button variant="outline" size="sm" className="w-full justify-center">
-                Launch Code Companion
-                <ArrowRight className="w-3.5 h-3.5 ml-1" />
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
+                <Link href="/dashboard/ai-plan" className="block pt-2">
+                  <Button variant="outline" size="sm" className="w-full justify-center">
+                    Launch Code Companion
+                    <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          </Tilt3DCard>
+        </ScrollReveal>
       </div>
     </div>
   );

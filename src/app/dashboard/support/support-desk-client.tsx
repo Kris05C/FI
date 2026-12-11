@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { ScrollReveal, Tilt3DCard } from "@/components/ui/motion";
 import {
   LifeBuoy,
   Plus,
@@ -122,25 +123,27 @@ export function SupportDeskClient({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold font-display text-white tracking-tight">
-            Learner Support Desk
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Submit queries or technical issues. Every ticket is dispatched directly to our CEO and CFO.
-          </p>
-        </div>
+      <ScrollReveal direction="cinema">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold font-display text-white tracking-tight">
+              Learner Support Desk
+            </h1>
+            <p className="text-sm text-slate-400 mt-1">
+              Submit queries or technical issues. Every ticket is dispatched directly to our CEO and CFO.
+            </p>
+          </div>
 
-        <Button size="sm" onClick={() => setModalOpen(true)} className="btn-primary-glow">
-          <Plus className="w-4 h-4 mr-1.5" />
-          New Query / Issue
-        </Button>
-      </div>
+          <Button size="sm" onClick={() => setModalOpen(true)} className="btn-primary-glow btn-shimmer">
+            <Plus className="w-4 h-4 mr-1.5" />
+            New Query / Issue
+          </Button>
+        </div>
+      </ScrollReveal>
 
       {/* Routing Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+      <ScrollReveal delay={60}>
+        <div className="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2.5 text-slate-300">
           <Mail className="w-4 h-4 text-indigo-400 shrink-0" />
           <span>
@@ -150,7 +153,8 @@ export function SupportDeskClient({
           </span>
         </div>
         <Badge variant="success">24h SLA Active</Badge>
-      </div>
+        </div>
+      </ScrollReveal>
 
       {/* Tickets List */}
       {tickets.length === 0 ? (
@@ -169,12 +173,14 @@ export function SupportDeskClient({
         </Card>
       ) : (
         <div className="space-y-4">
-          {tickets.map((t) => {
+          {tickets.map((t, idx) => {
             const meta = STATUS_META[t.status] || STATUS_META.OPEN;
             const StatusIcon = meta.icon;
 
             return (
-              <Card key={t.id} className="p-5 sm:p-6 space-y-4">
+              <ScrollReveal key={t.id} delay={idx * 50} direction="cinema">
+                <Tilt3DCard intensity={3} className="rounded-2xl">
+                  <Card className="p-5 sm:p-6 space-y-4 glass-card">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 rounded-lg inline-flex items-center gap-1">
@@ -219,7 +225,9 @@ export function SupportDeskClient({
                     </p>
                   </div>
                 )}
-              </Card>
+                  </Card>
+                </Tilt3DCard>
+              </ScrollReveal>
             );
           })}
         </div>

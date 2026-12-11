@@ -9,7 +9,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden backdrop-blur-sm transition-all duration-200 hover:border-slate-700/80 ${className}`}
+      className={`bg-slate-900/75 border border-slate-800/90 rounded-2xl overflow-hidden backdrop-blur-md shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_10px_30px_-15px_rgba(0,0,0,0.65)] transition-all duration-300 hover:border-slate-700/90 ${className}`}
     >
       {children}
     </div>

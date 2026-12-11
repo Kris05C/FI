@@ -26,7 +26,11 @@ export function CourseCheckoutButton({
   };
 
   return (
-    <Button size="lg" className="w-full" onClick={handleEnrol}>
+    <Button
+      size="lg"
+      className="w-full btn-primary-glow btn-shimmer"
+      onClick={handleEnrol}
+    >
       Enrol in Course Now
     </Button>
   );

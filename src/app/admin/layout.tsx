@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { canAccessAdmin } from "@/lib/permissions/rbac";
 import { ArrowLeft, Shield } from "lucide-react";
 import { SidebarNav, SidebarNavItem } from "@/components/layout/sidebar-nav";
+import { Tilt3DCard } from "@/components/ui/motion";
 
 export const dynamic = "force-dynamic";
 
@@ -31,29 +32,31 @@ export default async function AdminLayout({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
       {/* Top Banner */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-indigo-500/30 rounded-2xl p-4">
-        <div className="flex items-center space-x-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-md shrink-0">
-            <Shield className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs font-semibold font-display uppercase tracking-wider text-indigo-400">
-              Admin &amp; Governance Console
+      <Tilt3DCard intensity={3} className="mb-6 rounded-2xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel border-indigo-500/35 rounded-2xl p-4 border-scan">
+          <div className="flex items-center space-x-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center font-bold text-white shadow-md shrink-0">
+              <Shield className="w-5 h-5" />
             </div>
-            <div className="text-sm font-bold font-display text-white truncate">
-              Role: {user.role} • Administrator: {user.name}
+            <div className="min-w-0">
+              <div className="text-xs font-semibold font-display uppercase tracking-wider text-indigo-400">
+                Admin &amp; Governance Console
+              </div>
+              <div className="text-sm font-bold font-display text-white truncate">
+                Role: {user.role} • Administrator: {user.name}
+              </div>
             </div>
           </div>
-        </div>
 
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center whitespace-nowrap text-xs font-medium text-slate-300 hover:text-white bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 transition-colors shrink-0"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
-          Return to Learner Dashboard
-        </Link>
-      </div>
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center whitespace-nowrap text-xs font-medium text-slate-300 hover:text-white bg-slate-800/80 px-3.5 py-2 rounded-xl border border-slate-700 transition-colors shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
+            Return to Learner Dashboard
+          </Link>
+        </div>
+      </Tilt3DCard>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-8 items-start">
         <aside className="md:col-span-1">

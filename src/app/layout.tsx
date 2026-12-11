@@ -1,8 +1,28 @@
 import type { Metadata } from "next";
+import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { getSessionUser } from "@/lib/auth/session";
+import { CinematicBackdrop, ScrollProgressBar } from "@/components/ui/motion";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://fi.dev";
 
@@ -59,6 +79,13 @@ export const metadata: Metadata = {
     images: [`${APP_URL}/og-image.png`],
     creator: "@fi_platform",
   },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/logo.png", type: "image/png" },
+    ],
+    apple: [{ url: "/logo.png" }],
+  },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "",
   },
@@ -75,7 +102,10 @@ export default async function RootLayout({
   const user = await getSessionUser();
 
   return (
-    <html lang="en" className="dark">
+    <html
+      lang="en"
+      className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+    >
       <head>
         {/* JSON-LD Structured Data */}
         <script
@@ -104,9 +134,11 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased font-sans">
+      <body className="bg-[#060913] text-slate-100 min-h-screen flex flex-col antialiased font-sans relative">
+        <ScrollProgressBar />
+        <CinematicBackdrop />
         <Navbar user={user} />
-        <main className="flex-1 flex flex-col">{children}</main>
+        <main className="flex-1 flex flex-col relative z-10">{children}</main>
         <Footer />
       </body>
     </html>

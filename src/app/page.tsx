@@ -15,6 +15,7 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import { Hero3DScene } from "@/components/ui/hero-3d-scene";
+import { Architecture3DShowcase } from "@/components/ui/architecture-3d-showcase";
 import {
   ScrollReveal,
   Tilt3DCard,
@@ -60,7 +61,7 @@ const featureCards = [
     description:
       "Every course is built around real enterprise architectures, not toy demos. Learn what actually ships.",
     color: "text-indigo-400",
-    bg: "bg-indigo-500/10",
+    bg: "bg-indigo-500/10 border-indigo-500/25",
   },
   {
     icon: Cpu,
@@ -68,7 +69,7 @@ const featureCards = [
     description:
       "Monthly AI tool access that evolves with your skills — from code review to architecture guidance.",
     color: "text-purple-400",
-    bg: "bg-purple-500/10",
+    bg: "bg-purple-500/10 border-purple-500/25",
   },
   {
     icon: ShieldCheck,
@@ -76,7 +77,7 @@ const featureCards = [
     description:
       "Risk-free learning with a clear, auditable refund lifecycle and paise-precision billing.",
     color: "text-emerald-400",
-    bg: "bg-emerald-500/10",
+    bg: "bg-emerald-500/10 border-emerald-500/25",
   },
   {
     icon: TrendingUp,
@@ -84,7 +85,7 @@ const featureCards = [
     description:
       "Detailed analytics on lesson completion, time spent, and skill milestones — synced across devices.",
     color: "text-amber-400",
-    bg: "bg-amber-500/10",
+    bg: "bg-amber-500/10 border-amber-500/25",
   },
   {
     icon: Globe,
@@ -92,7 +93,7 @@ const featureCards = [
     description:
       "INR pricing, UPI payments, GST-compliant receipts, and content tailored for modern builders.",
     color: "text-sky-400",
-    bg: "bg-sky-500/10",
+    bg: "bg-sky-500/10 border-sky-500/25",
   },
   {
     icon: Code2,
@@ -100,7 +101,7 @@ const featureCards = [
     description:
       "Every project uses TypeScript, React 19, Next.js 15, Prisma, and cloud-native patterns.",
     color: "text-rose-400",
-    bg: "bg-rose-500/10",
+    bg: "bg-rose-500/10 border-rose-500/25",
   },
 ];
 
@@ -110,21 +111,21 @@ const testimonials = [
     author: "Meera K.",
     role: "Engineering Lead",
     initials: "MK",
-    color: "bg-emerald-600/30 text-emerald-400",
+    color: "bg-emerald-600/30 text-emerald-300 border border-emerald-500/30",
   },
   {
     text: "The AI plan feels like having a senior engineer reviewing your pull requests in real time. Worth every rupee.",
     author: "Vikram T.",
     role: "Full-Stack Developer",
     initials: "VT",
-    color: "bg-amber-600/30 text-amber-400",
+    color: "bg-amber-600/30 text-amber-300 border border-amber-500/30",
   },
   {
     text: "I landed my first senior role after completing the cloud architecture track. The depth and quality are unmatched.",
     author: "Priya S.",
     role: "Senior Cloud Engineer",
     initials: "PS",
-    color: "bg-indigo-600/30 text-indigo-400",
+    color: "bg-indigo-600/30 text-indigo-300 border border-indigo-500/30",
   },
 ];
 
@@ -167,19 +168,16 @@ export default async function HomePage() {
         <div className="hero-glow" />
         <div className="absolute inset-0 dot-grid opacity-30 pointer-events-none" />
 
-        <div className="absolute top-16 right-10 w-80 h-80 rounded-full bg-indigo-600/10 blur-3xl animate-float pointer-events-none" />
-        <div className="absolute bottom-10 left-10 w-64 h-64 rounded-full bg-purple-600/10 blur-3xl animate-float delay-400 pointer-events-none" />
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
             {/* Left Copy & CTAs */}
             <div className="lg:col-span-7 text-center lg:text-left space-y-6">
-              <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold tracking-wide animate-fade-in badge-shine">
-                <Sparkles className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-xs font-semibold tracking-wide animate-fade-in badge-shine">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
                 <span>Full-Stack Learning &amp; AI Subscription Platform</span>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl xl:text-6xl font-extrabold font-display tracking-tight text-white leading-[1.12] animate-fade-in-up delay-100">
+              <h1 className="text-4xl sm:text-5xl xl:text-6xl font-extrabold font-display tracking-tight text-white leading-[1.1] animate-cinema delay-100">
                 Master Modern{" "}
                 <span className="text-animate-gradient">Engineering</span>
                 <br />
@@ -190,7 +188,7 @@ export default async function HomePage() {
                 Production-grade technology courses and recurring AI-powered tool
                 subscriptions built for developers, students, and engineering teams.
                 Founded by{" "}
-                <Link href="/about" className="text-indigo-400 hover:underline font-medium">
+                <Link href="/about" className="text-indigo-400 hover:text-indigo-300 hover:underline font-medium transition-colors">
                   Krishna Chaurasiya
                 </Link>
                 .
@@ -200,20 +198,20 @@ export default async function HomePage() {
                 <Link href="/courses" className="w-full sm:w-auto">
                   <Button
                     size="lg"
-                    className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 border-0 btn-primary-glow btn-shimmer"
+                    className="w-full sm:w-auto btn-primary-glow btn-shimmer"
                   >
                     Explore Courses
                     <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
                 </Link>
                 <Link href="/pricing" className="w-full sm:w-auto">
-                  <Button variant="secondary" size="lg" className="w-full sm:w-auto hover:bg-slate-700">
+                  <Button variant="secondary" size="lg" className="w-full sm:w-auto">
                     <Sparkles className="w-4 h-4 mr-2 text-indigo-400" />
                     Explore AI Plans
                   </Button>
                 </Link>
                 <Link href="/auth/signup" className="w-full sm:w-auto">
-                  <Button variant="ghost" size="lg" className="w-full sm:w-auto text-slate-300 hover:text-white hover:bg-slate-800/60">
+                  <Button variant="ghost" size="lg" className="w-full sm:w-auto text-slate-300 hover:text-white">
                     Sign Up Free →
                   </Button>
                 </Link>
@@ -243,20 +241,22 @@ export default async function HomePage() {
       </section>
 
       {/* ══════════════════════════════════════════════
-          STATS STRIP WITH ANIMATED COUNTERS
+          STATS STRIP WITH 3D MONOLITH CARDS
       ══════════════════════════════════════════════ */}
-      <section className="py-10 border-b border-slate-800/40 bg-slate-900/30">
+      <section className="py-12 border-b border-slate-800/40 bg-slate-900/25">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 text-center">
             {stats.map(({ label, value, suffix, icon: Icon }, i) => (
-              <ScrollReveal key={label} delay={i * 90}>
-                <div className="p-3 rounded-2xl hover:bg-slate-900/60 transition-colors">
-                  <Icon className="w-5 h-5 text-indigo-400 mx-auto mb-2" />
-                  <div className="text-2xl sm:text-3xl font-extrabold font-display gradient-text">
-                    <AnimatedCounter value={value} suffix={suffix} />
+              <ScrollReveal key={label} delay={i * 90} direction="cinema">
+                <Tilt3DCard intensity={7} className="rounded-2xl">
+                  <div className="p-4 rounded-2xl glass-card">
+                    <Icon className="w-5 h-5 text-indigo-400 mx-auto mb-2" />
+                    <div className="text-2xl sm:text-3xl font-extrabold font-display gradient-text">
+                      <AnimatedCounter value={value} suffix={suffix} />
+                    </div>
+                    <div className="text-xs text-slate-400 mt-0.5">{label}</div>
                   </div>
-                  <div className="text-xs text-slate-400 mt-0.5">{label}</div>
-                </div>
+                </Tilt3DCard>
               </ScrollReveal>
             ))}
           </div>
@@ -268,7 +268,7 @@ export default async function HomePage() {
       ══════════════════════════════════════════════ */}
       <section className="py-20 border-b border-slate-800/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal>
+          <ScrollReveal direction="cinema">
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
               <div>
                 <div className="text-xs uppercase tracking-widest text-indigo-400 font-semibold mb-2">
@@ -298,9 +298,9 @@ export default async function HomePage() {
           ) : (
             <div className="grid md:grid-cols-3 gap-7">
               {featuredCourses.map((course, i) => (
-                <ScrollReveal key={course.id} delay={i * 120}>
+                <ScrollReveal key={course.id} delay={i * 120} direction="cinema">
                   <Link href={`/courses/${course.slug}`} className="group block h-full">
-                    <Tilt3DCard className="h-full" intensity={8}>
+                    <Tilt3DCard className="h-full rounded-2xl" intensity={8}>
                       <Card className="h-full flex flex-col border-slate-800 glass-card">
                         <div className="relative h-44 w-full bg-slate-800 overflow-hidden">
                           <Image
@@ -308,9 +308,9 @@ export default async function HomePage() {
                             alt={course.title}
                             fill
                             sizes="(max-width: 768px) 100vw, 33vw"
-                            className="object-cover group-hover:scale-105 transition-transform duration-500"
+                            className="object-cover group-hover:scale-110 transition-transform duration-700"
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
                           <div className="absolute top-3 left-3">
                             <Badge variant="brand" className="text-[10px]">
                               {course.category}
@@ -320,7 +320,7 @@ export default async function HomePage() {
                             <Badge variant="neutral" className="text-[10px]">
                               {course.level}
                             </Badge>
-                            <span className="flex items-center bg-slate-950/75 px-2 py-0.5 rounded-full">
+                            <span className="flex items-center bg-slate-950/80 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-slate-800">
                               <Clock className="w-3 h-3 mr-1 text-indigo-400" />
                               {course.durationHours}h
                             </span>
@@ -367,11 +367,22 @@ export default async function HomePage() {
       </section>
 
       {/* ══════════════════════════════════════════════
+          INTERACTIVE 3D ARCHITECTURE BLUEPRINT
+      ══════════════════════════════════════════════ */}
+      <section className="py-20 border-b border-slate-800/40 bg-slate-950/35">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ScrollReveal direction="cinema">
+            <Architecture3DShowcase />
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════
           FEATURES GRID
       ══════════════════════════════════════════════ */}
       <section className="py-20 bg-slate-950/40 border-b border-slate-800/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal>
+          <ScrollReveal direction="cinema">
             <div className="text-center mb-14">
               <div className="text-xs uppercase tracking-widest text-indigo-400 font-semibold mb-3">
                 Why Fi
@@ -387,10 +398,10 @@ export default async function HomePage() {
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {featureCards.map((card, i) => (
-              <ScrollReveal key={card.title} delay={(i % 3) * 100}>
-                <Tilt3DCard intensity={6} className="h-full">
-                  <div className="h-full p-6 rounded-2xl border border-slate-800/80 bg-slate-900/50 hover:border-indigo-500/30 transition-colors">
-                    <div className={`w-11 h-11 rounded-xl ${card.bg} flex items-center justify-center mb-4`}>
+              <ScrollReveal key={card.title} delay={(i % 3) * 100} direction="cinema">
+                <Tilt3DCard intensity={7} className="h-full rounded-2xl">
+                  <div className="h-full p-6 rounded-2xl glass-card hover:border-indigo-500/35 transition-colors">
+                    <div className={`w-11 h-11 rounded-xl border ${card.bg} flex items-center justify-center mb-4`}>
                       <card.icon className={`w-5 h-5 ${card.color}`} />
                     </div>
                     <h3 className="text-base font-semibold font-display text-white mb-2">
@@ -414,9 +425,9 @@ export default async function HomePage() {
         <section className="py-20 border-b border-slate-800/40">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <ScrollReveal direction="scale">
-              <Tilt3DCard intensity={5}>
-                <div className="relative p-8 sm:p-12 rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-indigo-950/50 via-slate-900/80 to-slate-950 overflow-hidden border-scan">
-                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(99,102,241,0.16),transparent)] pointer-events-none" />
+              <Tilt3DCard intensity={5} className="rounded-3xl">
+                <div className="relative p-8 sm:p-12 rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-indigo-950/55 via-slate-900/85 to-slate-950 overflow-hidden border-scan shadow-2xl">
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(99,102,241,0.18),transparent)] pointer-events-none" />
                   <div className="relative z-10">
                     <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold mb-5 badge-shine">
                       <Sparkles className="w-3.5 h-3.5 animate-bounce-soft" />
@@ -438,14 +449,14 @@ export default async function HomePage() {
                       <Link href="/pricing">
                         <Button
                           size="lg"
-                          className="bg-indigo-600 hover:bg-indigo-500 border-0 btn-primary-glow btn-shimmer w-full sm:w-auto"
+                          className="btn-primary-glow btn-shimmer w-full sm:w-auto"
                         >
                           <Sparkles className="w-4 h-4 mr-2" />
                           Start AI Plan
                         </Button>
                       </Link>
                       <Link href="/pricing">
-                        <Button variant="outline" size="lg" className="border-slate-700 hover:bg-slate-800 w-full sm:w-auto">
+                        <Button variant="outline" size="lg" className="w-full sm:w-auto">
                           Compare All Plans
                         </Button>
                       </Link>
@@ -463,7 +474,7 @@ export default async function HomePage() {
       ══════════════════════════════════════════════ */}
       <section className="py-20 bg-slate-950/40 border-b border-slate-800/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal>
+          <ScrollReveal direction="cinema">
             <div className="text-center mb-12">
               <div className="text-xs uppercase tracking-widest text-indigo-400 font-semibold mb-3">
                 Learner Stories
@@ -476,9 +487,9 @@ export default async function HomePage() {
 
           <div className="grid md:grid-cols-3 gap-6">
             {testimonials.map((t, i) => (
-              <ScrollReveal key={t.author} delay={i * 120}>
-                <Tilt3DCard intensity={6} className="h-full">
-                  <div className="h-full bg-slate-900/60 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+              <ScrollReveal key={t.author} delay={i * 120} direction="cinema">
+                <Tilt3DCard intensity={7} className="h-full rounded-2xl">
+                  <div className="h-full glass-card rounded-2xl p-6 flex flex-col justify-between">
                     <div>
                       <div className="flex mb-3">
                         {Array.from({ length: 5 }).map((_, j) => (
@@ -511,7 +522,7 @@ export default async function HomePage() {
       ══════════════════════════════════════════════ */}
       <section className="py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal>
+          <ScrollReveal direction="cinema">
             <div className="text-center mb-12">
               <h2 className="text-3xl sm:text-4xl font-bold font-display text-white tracking-tight">
                 Frequently Asked Questions
@@ -532,9 +543,9 @@ export default async function HomePage() {
           FINAL CTA
       ══════════════════════════════════════════════ */}
       <section className="py-20 border-t border-slate-800/40 relative overflow-hidden">
-        <div className="hero-glow opacity-50" />
+        <div className="hero-glow opacity-55" />
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-          <ScrollReveal>
+          <ScrollReveal direction="cinema">
             <h2 className="text-3xl sm:text-4xl font-bold font-display text-white mb-4 tracking-tight">
               Ready to build production-grade systems?
             </h2>
@@ -545,18 +556,14 @@ export default async function HomePage() {
               <Link href="/auth/signup">
                 <Button
                   size="lg"
-                  className="bg-indigo-600 hover:bg-indigo-500 border-0 btn-primary-glow btn-shimmer w-full sm:w-auto"
+                  className="btn-primary-glow btn-shimmer w-full sm:w-auto"
                 >
                   Get Started Free
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </Link>
               <Link href="/courses">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="border-slate-700 hover:bg-slate-800 w-full sm:w-auto"
-                >
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
                   Browse Courses
                 </Button>
               </Link>

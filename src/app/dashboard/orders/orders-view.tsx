@@ -3,19 +3,18 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatPaise, formatDateTime } from "@/lib/formatters";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { ReceiptCard, ReceiptData } from "@/components/ui/receipt-card";
+import { ScrollReveal, Tilt3DCard } from "@/components/ui/motion";
 import {
   Receipt,
   FileText,
   RotateCcw,
   CheckCircle,
   AlertCircle,
-  Smartphone,
-  CreditCard,
 } from "lucide-react";
 
 export function OrdersView({ orders }: { orders: any[] }) {
@@ -79,8 +78,8 @@ export function OrdersView({ orders }: { orders: any[] }) {
 
       setRefundSuccess(data.refundRequest.publicRefundId);
       router.refresh();
-    } catch (err: any) {
-      setRefundError(err.message);
+    } catch (err: unknown) {
+      setRefundError(err instanceof Error ? err.message : "Failed to submit refund");
     } finally {
       setSubmittingRefund(false);
     }
@@ -96,26 +95,30 @@ export function OrdersView({ orders }: { orders: any[] }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-          Orders & Payment Receipts
-        </h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Review historical purchases, inspect verified receipts with masked payment references, or initiate refund requests.
-        </p>
-      </div>
+      <ScrollReveal direction="cinema">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold font-display text-white tracking-tight">
+            Orders &amp; Payment Receipts
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Review historical purchases, inspect verified receipts with masked payment references, or initiate refund requests.
+          </p>
+        </div>
+      </ScrollReveal>
 
       {orders.length === 0 ? (
-        <Card className="p-12 text-center space-y-4">
-          <Receipt className="w-12 h-12 text-slate-600 mx-auto" />
-          <h3 className="text-lg font-bold text-white">No orders recorded yet</h3>
-          <p className="text-sm text-slate-400 max-w-sm mx-auto">
-            When you purchase courses or subscribe to AI plans, your receipts and order histories will be available here.
-          </p>
-        </Card>
+        <ScrollReveal>
+          <Card className="p-12 text-center space-y-4 glass-card">
+            <Receipt className="w-12 h-12 text-slate-600 mx-auto" />
+            <h3 className="text-lg font-bold font-display text-white">No orders recorded yet</h3>
+            <p className="text-sm text-slate-400 max-w-sm mx-auto">
+              When you purchase courses or subscribe to AI plans, your receipts and order histories will be available here.
+            </p>
+          </Card>
+        </ScrollReveal>
       ) : (
         <div className="space-y-4">
-          {orders.map((order) => {
+          {orders.map((order, idx) => {
             const item = order.items?.[0];
             const payment = order.payments?.[0];
             const hasActiveRefund = order.refundRequests?.length > 0;
@@ -123,82 +126,86 @@ export function OrdersView({ orders }: { orders: any[] }) {
               order.status === "COMPLETED" && !hasActiveRefund;
 
             return (
-              <Card key={order.id} className="p-6">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center space-x-2">
-                      <span className="font-mono text-xs font-bold text-slate-300">
-                        {order.publicOrderId}
-                      </span>
-                      <Badge
-                        variant={
-                          order.status === "COMPLETED"
-                            ? "success"
-                            : order.status === "REFUNDED"
-                            ? "brand"
-                            : "warning"
-                        }
-                      >
-                        {order.status}
-                      </Badge>
-                      {order.isDemo && (
-                        <Badge variant="warning" className="text-[10px]">
-                          DEMO
-                        </Badge>
-                      )}
-                    </div>
-                    <h3 className="text-base font-semibold text-white">
-                      {item?.title || "FI Learning Enrolment"}
-                    </h3>
-                    <div className="text-xs text-slate-400">
-                      Paid on {formatDateTime(order.createdAt)} via {payment?.paymentMethod || "UPI"} ({payment?.maskedReference || "•••• 4242"})
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="text-right mr-2">
-                      <div className="text-lg font-bold text-white">
-                        {formatPaise(order.grossAmountPaise)}
+              <ScrollReveal key={order.id} delay={idx * 60} direction="cinema">
+                <Tilt3DCard intensity={4} className="rounded-2xl">
+                  <Card className="p-6 glass-card">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-mono text-xs font-bold text-slate-300">
+                            {order.publicOrderId}
+                          </span>
+                          <Badge
+                            variant={
+                              order.status === "COMPLETED"
+                                ? "success"
+                                : order.status === "REFUNDED"
+                                ? "brand"
+                                : "warning"
+                            }
+                          >
+                            {order.status}
+                          </Badge>
+                          {order.isDemo && (
+                            <Badge variant="warning" className="text-[10px]">
+                              DEMO
+                            </Badge>
+                          )}
+                        </div>
+                        <h3 className="text-base font-semibold font-display text-white">
+                          {item?.title || "FI Learning Enrolment"}
+                        </h3>
+                        <div className="text-xs text-slate-400">
+                          Paid on {formatDateTime(order.createdAt)} via {payment?.paymentMethod || "UPI"} ({payment?.maskedReference || "•••• 4242"})
+                        </div>
                       </div>
-                      <div className="text-[11px] text-slate-500">
-                        Includes 18% GST ({formatPaise(order.taxAmountPaise)})
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="text-right mr-2">
+                          <div className="text-lg font-bold font-display text-white">
+                            {formatPaise(order.grossAmountPaise)}
+                          </div>
+                          <div className="text-[11px] text-slate-500 font-mono">
+                            Includes 18% GST ({formatPaise(order.taxAmountPaise)})
+                          </div>
+                        </div>
+
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleOpenReceipt(order)}
+                        >
+                          <FileText className="w-3.5 h-3.5 mr-1" />
+                          View Receipt
+                        </Button>
+
+                        {canRequestRefund && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                              setRefundOrder(order);
+                              setRefundReason(refundReasons[0]);
+                              setRefundDetails("");
+                              setRefundError(null);
+                              setRefundSuccess(null);
+                            }}
+                          >
+                            <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                            Request Refund
+                          </Button>
+                        )}
+
+                        {hasActiveRefund && (
+                          <Badge variant="brand" className="text-xs py-1">
+                            Refund: {order.refundRequests[0].status}
+                          </Badge>
+                        )}
                       </div>
                     </div>
-
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleOpenReceipt(order)}
-                    >
-                      <FileText className="w-3.5 h-3.5 mr-1" />
-                      View Receipt
-                    </Button>
-
-                    {canRequestRefund && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          setRefundOrder(order);
-                          setRefundReason(refundReasons[0]);
-                          setRefundDetails("");
-                          setRefundError(null);
-                          setRefundSuccess(null);
-                        }}
-                      >
-                        <RotateCcw className="w-3.5 h-3.5 mr-1" />
-                        Request Refund
-                      </Button>
-                    )}
-
-                    {hasActiveRefund && (
-                      <Badge variant="brand" className="text-xs py-1">
-                        Refund: {order.refundRequests[0].status}
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-              </Card>
+                  </Card>
+                </Tilt3DCard>
+              </ScrollReveal>
             );
           })}
         </div>
@@ -310,12 +317,8 @@ export function OrdersView({ orders }: { orders: any[] }) {
 
               <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-400 space-y-1">
                 <div className="font-semibold text-slate-300">Policy Eligibility Notice:</div>
-                <p>
-                  • Course refunds must be requested within 14 days of purchase.
-                </p>
-                <p>
-                  • Upon approved settlement, funds are reversed to the original payment source.
-                </p>
+                <p>• Course refunds must be requested within 14 days of purchase.</p>
+                <p>• Upon approved settlement, funds are reversed to the original payment source.</p>
               </div>
 
               <div className="flex justify-end space-x-2 pt-2">

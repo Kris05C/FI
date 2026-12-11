@@ -8,29 +8,39 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { ScrollReveal, Tilt3DCard } from "@/components/ui/motion";
 import {
   Sparkles,
-  Zap,
-  Cpu,
   AlertTriangle,
-  CheckCircle2,
   Send,
   Terminal,
-  ShieldCheck,
 } from "lucide-react";
+
+interface SubscriptionWithPlan {
+  id: string;
+  interval: string;
+  currentPeriodEnd: string | Date;
+  cancelAtPeriodEnd: boolean;
+  plan: {
+    name: string;
+    monthlyPricePaise: number;
+    yearlyPricePaise: number;
+  };
+}
 
 export function AIPlanView({
   subscription,
   unitsUsed,
   quotaLimit,
 }: {
-  subscription: any;
+  subscription: SubscriptionWithPlan | null;
   unitsUsed: number;
   quotaLimit: number;
 }) {
   const router = useRouter();
   const [currentUsage, setCurrentUsage] = useState(unitsUsed);
   const [prompt, setPrompt] = useState("");
+  const [service, setService] = useState("CODE_REVIEW");
   const [aiOutput, setAiOutput] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
@@ -57,7 +67,7 @@ export function AIPlanView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt,
-          service: "CODE_REVIEW",
+          service,
         }),
       });
 
@@ -68,8 +78,8 @@ export function AIPlanView({
 
       setAiOutput(data.text);
       setCurrentUsage((prev) => prev + 1);
-    } catch (err: any) {
-      setChatError(err.message);
+    } catch (err: unknown) {
+      setChatError(err instanceof Error ? err.message : "AI call rejected");
     } finally {
       setSubmitting(false);
     }
@@ -101,172 +111,195 @@ export function AIPlanView({
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-          My AI Plan & Quota Meter
-        </h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Monitor your server-enforced AI interaction quotas, manage recurring renewals, and run live companion sessions.
-        </p>
-      </div>
+      <ScrollReveal direction="cinema">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold font-display text-white tracking-tight">
+            My AI Plan &amp; Quota Meter
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Monitor your server-enforced AI interaction quotas, manage recurring renewals, and run live companion sessions.
+          </p>
+        </div>
+      </ScrollReveal>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Active Plan Card (1 col) */}
-        <Card className="lg:col-span-1 border-indigo-500/30">
-          <CardHeader>
-            <div className="flex justify-between items-start">
-              <div>
-                <span className="text-xs uppercase font-semibold text-indigo-400 tracking-wider">
-                  Active Subscription
-                </span>
-                <CardTitle className="text-xl mt-1">
-                  {plan ? plan.name : "Free Explorer"}
-                </CardTitle>
-              </div>
-              <Badge variant={canceled ? "warning" : "success"}>
-                {canceled ? "Cancels at Period End" : "Active & Auto-Renewing"}
-              </Badge>
-            </div>
-          </CardHeader>
+        <ScrollReveal delay={70} direction="cinema">
+          <Tilt3DCard intensity={5} className="h-full rounded-2xl">
+            <Card className="lg:col-span-1 border-indigo-500/30 glass-panel h-full flex flex-col">
+              <CardHeader>
+                <div className="flex justify-between items-start gap-2">
+                  <div>
+                    <span className="text-xs uppercase font-semibold text-indigo-400 tracking-wider">
+                      Active Subscription
+                    </span>
+                    <CardTitle className="text-xl mt-1">
+                      {plan ? plan.name : "Free Explorer"}
+                    </CardTitle>
+                  </div>
+                  <Badge variant={canceled ? "warning" : "success"}>
+                    {canceled ? "Cancels at Period End" : "Active"}
+                  </Badge>
+                </div>
+              </CardHeader>
 
-          <CardContent className="space-y-4 text-xs">
-            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
-              <div className="flex justify-between text-slate-400">
-                <span>Billing Interval</span>
-                <span className="font-semibold text-white">
-                  {subscription ? subscription.interval : "Monthly"}
-                </span>
-              </div>
-              <div className="flex justify-between text-slate-400">
-                <span>Next Renewal / Period End</span>
-                <span className="font-semibold text-white">
-                  {subscription
-                    ? formatDate(subscription.currentPeriodEnd)
-                    : "No renewal"}
-                </span>
-              </div>
-              <div className="flex justify-between text-slate-400">
-                <span>Recurring Amount</span>
-                <span className="font-semibold text-white">
-                  {plan
-                    ? formatPaise(
-                        subscription?.interval === "YEARLY"
-                          ? plan.yearlyPricePaise
-                          : plan.monthlyPricePaise
-                      )
-                    : "₹0"}
-                </span>
-              </div>
-            </div>
+              <CardContent className="space-y-4 text-xs flex-1">
+                <div className="p-3 bg-slate-950/90 rounded-xl border border-slate-800 space-y-2">
+                  <div className="flex justify-between text-slate-400">
+                    <span>Billing Interval</span>
+                    <span className="font-semibold text-white">
+                      {subscription ? subscription.interval : "Monthly"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Next Renewal / Period End</span>
+                    <span className="font-semibold text-white">
+                      {subscription
+                        ? formatDate(subscription.currentPeriodEnd)
+                        : "No renewal"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>Recurring Amount</span>
+                    <span className="font-semibold text-white font-mono">
+                      {plan
+                        ? formatPaise(
+                            subscription?.interval === "YEARLY"
+                              ? plan.yearlyPricePaise
+                              : plan.monthlyPricePaise
+                          )
+                        : "₹0"}
+                    </span>
+                  </div>
+                </div>
 
-            {/* Quota Meter */}
-            <div className="space-y-2 pt-2">
-              <div className="flex justify-between font-semibold">
-                <span className="text-slate-300">Monthly Usage</span>
-                <span className="text-indigo-400">
-                  {currentUsage} / {quotaLimit} units ({percent}%)
-                </span>
-              </div>
-              <div className="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
-                <div
-                  className={`h-3 rounded-full transition-all duration-500 ${
-                    percent > 85 ? "bg-rose-500" : percent > 60 ? "bg-amber-500" : "bg-indigo-500"
-                  }`}
-                  style={{ width: `${Math.max(4, percent)}%` }}
-                />
-              </div>
-              <p className="text-[11px] text-slate-500">
-                Server-side limits prevent unexpected charges. Unused units do not roll over.
-              </p>
-            </div>
-          </CardContent>
+                {/* Quota Meter */}
+                <div className="space-y-2 pt-2">
+                  <div className="flex justify-between font-semibold">
+                    <span className="text-slate-300">Monthly Usage</span>
+                    <span className="text-indigo-400 font-mono">
+                      {currentUsage} / {quotaLimit} ({percent}%)
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
+                    <div
+                      className={`h-3 rounded-full transition-all duration-500 progress-bar-animated ${
+                        percent > 85 ? "bg-rose-500" : percent > 60 ? "bg-amber-500" : "bg-gradient-to-r from-indigo-500 to-emerald-400"
+                      }`}
+                      style={{ width: `${Math.max(4, percent)}%` }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Server-side limits prevent unexpected charges. Unused units do not roll over.
+                  </p>
+                </div>
+              </CardContent>
 
-          <CardFooter className="pt-4 border-t border-slate-800 flex flex-col gap-2">
-            <Link href="/pricing" className="w-full">
-              <Button variant="outline" size="sm" className="w-full">
-                Upgrade / Switch Plan
-              </Button>
-            </Link>
+              <CardFooter className="pt-4 border-t border-slate-800 flex flex-col gap-2">
+                <Link href="/pricing" className="w-full">
+                  <Button variant="outline" size="sm" className="w-full">
+                    Upgrade / Switch Plan
+                  </Button>
+                </Link>
 
-            {subscription && !canceled && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
-                onClick={() => setCancelModalOpen(true)}
-              >
-                Cancel Subscription
-              </Button>
-            )}
-          </CardFooter>
-        </Card>
+                {subscription && !canceled && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
+                    onClick={() => setCancelModalOpen(true)}
+                  >
+                    Cancel Subscription
+                  </Button>
+                )}
+              </CardFooter>
+            </Card>
+          </Tilt3DCard>
+        </ScrollReveal>
 
         {/* Live Interactive AI Console (2 cols) */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <div className="flex items-center space-x-2">
-              <Terminal className="w-5 h-5 text-indigo-400" />
-              <div>
-                <CardTitle className="text-base">
-                  Interactive AI Code Companion Console
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Runs queries directly against the metered server gateway.
-                </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
+        <ScrollReveal delay={120} direction="cinema" className="lg:col-span-2">
+          <Card className="glass-panel border-scan h-full">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center space-x-2">
+                  <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center">
+                    <Terminal className="w-4 h-4 text-indigo-400" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-base">
+                      Interactive AI Code Companion Console
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      Runs queries directly against the metered server gateway.
+                    </CardDescription>
+                  </div>
+                </div>
 
-          <CardContent className="space-y-4">
-            {chatError && (
-              <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-400 flex items-center">
-                <AlertTriangle className="w-4 h-4 mr-2 shrink-0" />
-                <span>{chatError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleRunAICall} className="space-y-3">
-              <textarea
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                rows={3}
-                placeholder="Ask an architectural question, request code optimization, or debug a Next.js / TypeScript snippet..."
-                className="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-
-              <div className="flex justify-between items-center">
-                <span className="text-[11px] text-slate-500">
-                  Consumes 1 unit per analysis call
-                </span>
-                <Button
-                  type="submit"
-                  size="sm"
-                  loading={submitting}
-                  disabled={!prompt.trim()}
+                <select
+                  value={service}
+                  onChange={(e) => setService(e.target.value)}
+                  aria-label="AI Companion Mode"
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
-                  <Send className="w-3.5 h-3.5 mr-1.5" />
-                  Run AI Analysis
-                </Button>
+                  <option value="CODE_REVIEW">Mode: Code Review</option>
+                  <option value="TUTOR_CHAT">Mode: Architecture Tutor</option>
+                  <option value="SECURITY_AUDIT">Mode: Security Audit</option>
+                </select>
               </div>
-            </form>
+            </CardHeader>
 
-            {/* Response Console */}
-            {aiOutput && (
-              <div className="mt-4 p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
-                <div className="flex items-center justify-between text-xs text-indigo-400 font-semibold border-b border-slate-800 pb-2">
-                  <span className="flex items-center">
-                    <Sparkles className="w-3.5 h-3.5 mr-1" />
-                    AI Companion Response
+            <CardContent className="space-y-4">
+              {chatError && (
+                <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-400 flex items-center">
+                  <AlertTriangle className="w-4 h-4 mr-2 shrink-0" />
+                  <span>{chatError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleRunAICall} className="space-y-3">
+                <textarea
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  rows={4}
+                  placeholder="Ask an architectural question, request code optimization, or debug a Next.js / TypeScript snippet..."
+                  className="w-full bg-slate-950/90 border border-slate-700 rounded-xl p-3.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+
+                <div className="flex justify-between items-center">
+                  <span className="text-[11px] text-slate-500 font-mono">
+                    Consumes 1 unit per analysis call
                   </span>
-                  <Badge variant="brand">Verified Safe Adapter</Badge>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    className="btn-primary-glow btn-shimmer"
+                    loading={submitting}
+                    disabled={!prompt.trim()}
+                  >
+                    <Send className="w-3.5 h-3.5 mr-1.5" />
+                    Run AI Analysis
+                  </Button>
                 </div>
-                <div className="text-xs sm:text-sm text-slate-300 font-mono whitespace-pre-wrap leading-relaxed pt-1">
-                  {aiOutput}
+              </form>
+
+              {aiOutput && (
+                <div className="mt-4 p-4 bg-slate-950/95 rounded-xl border border-indigo-500/25 space-y-2 animate-scale-in">
+                  <div className="flex items-center justify-between text-xs text-indigo-400 font-semibold border-b border-slate-800 pb-2">
+                    <span className="flex items-center">
+                      <Sparkles className="w-3.5 h-3.5 mr-1" />
+                      AI Companion Response
+                    </span>
+                    <Badge variant="brand">Verified Safe Adapter</Badge>
+                  </div>
+                  <div className="text-xs sm:text-sm text-slate-300 font-mono whitespace-pre-wrap leading-relaxed pt-1">
+                    {aiOutput}
+                  </div>
                 </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              )}
+            </CardContent>
+          </Card>
+        </ScrollReveal>
       </div>
 
       {/* Cancellation Modal */}

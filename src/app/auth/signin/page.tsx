@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Tilt3DCard, Ambient3DCanvas } from "@/components/ui/motion";
 import { Lock, Mail, AlertCircle } from "lucide-react";
 
 function GoogleIcon() {
@@ -33,12 +34,10 @@ function SignInForm() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mounted, setMounted] = useState(false);
 
   const redirectTarget = getSafeRedirect(searchParams.get("redirect"));
 
   useEffect(() => {
-    setMounted(true);
     const oauthError = searchParams.get("error");
     if (oauthError) {
       const messages: Record<string, string> = {
@@ -48,7 +47,10 @@ function SignInForm() {
         google_user_info_failed: "Could not retrieve Google account info.",
         google_auth_error: "An unexpected error occurred with Google sign-in.",
       };
-      setError(messages[oauthError] || "Authentication failed. Please try again.");
+      const id = requestAnimationFrame(() => {
+        setError(messages[oauthError] || "Authentication failed. Please try again.");
+      });
+      return () => cancelAnimationFrame(id);
     }
   }, [searchParams]);
 
@@ -75,8 +77,8 @@ function SignInForm() {
         router.push("/dashboard");
       }
       router.refresh();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to sign in");
     } finally {
       setLoading(false);
     }
@@ -94,12 +96,13 @@ function SignInForm() {
   return (
     <div className="flex-1 flex items-center justify-center py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       <div className="absolute inset-0 hero-glow pointer-events-none" />
+      <div className="absolute inset-0 opacity-35 pointer-events-none">
+        <Ambient3DCanvas variant="indigo" />
+      </div>
 
-      <div
-        className={`max-w-md w-full space-y-8 relative z-10 ${mounted ? "animate-fade-in-up" : "opacity-0"}`}
-      >
+      <div className="max-w-md w-full space-y-8 relative z-10 animate-cinema">
         <div className="text-center">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-400 flex items-center justify-center font-black font-display text-2xl text-white mx-auto shadow-lg animate-pulse-glow">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-400 flex items-center justify-center font-black font-display text-2xl text-white mx-auto shadow-lg animate-pulse-glow animate-float">
             Fi
           </div>
           <h1 className="mt-5 text-3xl font-extrabold font-display text-white tracking-tight">
@@ -113,102 +116,104 @@ function SignInForm() {
           </p>
         </div>
 
-        <Card className="border-slate-800/80 glass-card">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg">Sign in to your account</CardTitle>
-            <CardDescription>
-              Access your courses, AI tools, and dashboard.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            {error && (
-              <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg flex items-center text-sm text-rose-400 animate-fade-in">
-                <AlertCircle className="w-4 h-4 mr-2 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={googleLoading || loading}
-              className="btn-google"
-              aria-label="Sign in with Google"
-            >
-              {googleLoading ? (
-                <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <GoogleIcon />
+        <Tilt3DCard intensity={4} className="rounded-2xl">
+          <Card className="border-slate-800/80 glass-panel border-scan">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Sign in to your account</CardTitle>
+              <CardDescription>
+                Access your courses, AI tools, and dashboard.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              {error && (
+                <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center text-sm text-rose-400 animate-fade-in">
+                  <AlertCircle className="w-4 h-4 mr-2 shrink-0" />
+                  <span>{error}</span>
+                </div>
               )}
-              <span>{googleLoading ? "Redirecting…" : "Continue with Google"}</span>
-            </button>
 
-            <div className="relative flex items-center">
-              <div className="flex-1 border-t border-slate-700" />
-              <span className="px-3 text-xs text-slate-500 uppercase tracking-wider">or</span>
-              <div className="flex-1 border-t border-slate-700" />
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@company.com"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-medium text-slate-300">
-                    Password
-                  </label>
-                  <Link
-                    href="/auth/forgot-password"
-                    className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                  />
-                </div>
-              </div>
-
-              <Button
-                type="submit"
-                loading={loading}
-                className="w-full btn-primary-glow"
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={googleLoading || loading}
+                className="btn-google"
+                aria-label="Sign in with Google"
               >
-                Sign In
-              </Button>
-            </form>
+                {googleLoading ? (
+                  <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <GoogleIcon />
+                )}
+                <span>{googleLoading ? "Redirecting…" : "Continue with Google"}</span>
+              </button>
 
-            <p className="text-center text-xs text-slate-500">
-              By signing in, you agree to our{" "}
-              <Link href="/legal/terms" className="text-indigo-400 hover:underline">Terms of Service</Link>
-              {" "}and{" "}
-              <Link href="/legal/privacy" className="text-indigo-400 hover:underline">Privacy Policy</Link>.
-            </p>
-          </CardContent>
-        </Card>
+              <div className="relative flex items-center">
+                <div className="flex-1 border-t border-slate-700" />
+                <span className="px-3 text-xs text-slate-500 uppercase tracking-wider">or</span>
+                <div className="flex-1 border-t border-slate-700" />
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                    Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@company.com"
+                      className="w-full bg-slate-950/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-medium text-slate-300">
+                      Password
+                    </label>
+                    <Link
+                      href="/auth/forgot-password"
+                      className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full bg-slate-950/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  loading={loading}
+                  className="w-full btn-primary-glow btn-shimmer"
+                >
+                  Sign In
+                </Button>
+              </form>
+
+              <p className="text-center text-xs text-slate-500">
+                By signing in, you agree to our{" "}
+                <Link href="/legal/terms" className="text-indigo-400 hover:underline">Terms of Service</Link>
+                {" "}and{" "}
+                <Link href="/legal/privacy" className="text-indigo-400 hover:underline">Privacy Policy</Link>.
+              </p>
+            </CardContent>
+          </Card>
+        </Tilt3DCard>
       </div>
     </div>
   );

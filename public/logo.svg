@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="fi-bg" x1="0" y1="512" x2="512" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4338ca"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="fi-shine" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#fi-bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#fi-shine)"/>
+  <text x="256" y="325" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="250" fill="#ffffff" letter-spacing="-8">Fi</text>
+  <circle cx="386" cy="126" r="22" fill="#34d399"/>
+</svg>

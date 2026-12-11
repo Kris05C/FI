@@ -1,10 +1,11 @@
 "use client";
 
-import React, { Suspense, useState, useEffect } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Tilt3DCard, Ambient3DCanvas } from "@/components/ui/motion";
 import { Lock, Mail, User, AlertCircle, CheckCircle2 } from "lucide-react";
 
 function GoogleIcon() {
@@ -41,11 +42,8 @@ function SignUpForm() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mounted, setMounted] = useState(false);
 
   const redirectTarget = getSafeRedirect(searchParams.get("redirect"));
-
-  useEffect(() => setMounted(true), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,8 +62,8 @@ function SignUpForm() {
 
       router.push(redirectTarget || "/dashboard");
       router.refresh();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to create account");
     } finally {
       setLoading(false);
     }
@@ -83,12 +81,13 @@ function SignUpForm() {
   return (
     <div className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       <div className="absolute inset-0 hero-glow pointer-events-none" />
+      <div className="absolute inset-0 opacity-35 pointer-events-none">
+        <Ambient3DCanvas variant="emerald" />
+      </div>
 
-      <div
-        className={`max-w-md w-full space-y-7 relative z-10 ${mounted ? "animate-fade-in-up" : "opacity-0"}`}
-      >
+      <div className="max-w-md w-full space-y-7 relative z-10 animate-cinema">
         <div className="text-center">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-400 flex items-center justify-center font-black font-display text-2xl text-white mx-auto shadow-lg animate-pulse-glow">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-400 flex items-center justify-center font-black font-display text-2xl text-white mx-auto shadow-lg animate-pulse-glow animate-float">
             Fi
           </div>
           <h1 className="mt-5 text-3xl font-extrabold font-display text-white tracking-tight">
@@ -102,111 +101,113 @@ function SignUpForm() {
           </p>
         </div>
 
-        <Card className="border-slate-800/80 glass-card">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg">Create your account</CardTitle>
-            <CardDescription>
-              Join thousands of engineers mastering production full-stack systems and AI.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            {error && (
-              <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg flex items-center text-sm text-rose-400 animate-fade-in">
-                <AlertCircle className="w-4 h-4 mr-2 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={handleGoogleSignUp}
-              disabled={googleLoading || loading}
-              className="btn-google"
-              aria-label="Sign up with Google"
-            >
-              {googleLoading ? (
-                <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <GoogleIcon />
+        <Tilt3DCard intensity={4} className="rounded-2xl">
+          <Card className="border-slate-800/80 glass-panel border-scan">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Create your account</CardTitle>
+              <CardDescription>
+                Join thousands of engineers mastering production full-stack systems and AI.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              {error && (
+                <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center text-sm text-rose-400 animate-fade-in">
+                  <AlertCircle className="w-4 h-4 mr-2 shrink-0" />
+                  <span>{error}</span>
+                </div>
               )}
-              <span>{googleLoading ? "Redirecting…" : "Continue with Google"}</span>
-            </button>
 
-            <div className="relative flex items-center">
-              <div className="flex-1 border-t border-slate-700" />
-              <span className="px-3 text-xs text-slate-500 uppercase tracking-wider">or</span>
-              <div className="flex-1 border-t border-slate-700" />
-            </div>
+              <button
+                type="button"
+                onClick={handleGoogleSignUp}
+                disabled={googleLoading || loading}
+                className="btn-google"
+                aria-label="Sign up with Google"
+              >
+                {googleLoading ? (
+                  <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <GoogleIcon />
+                )}
+                <span>{googleLoading ? "Redirecting…" : "Continue with Google"}</span>
+              </button>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">Full Name</label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Jane Doe"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                  />
-                </div>
+              <div className="relative flex items-center">
+                <div className="flex-1 border-t border-slate-700" />
+                <span className="px-3 text-xs text-slate-500 uppercase tracking-wider">or</span>
+                <div className="flex-1 border-t border-slate-700" />
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="jane@company.com"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                  />
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">Full Name</label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Jane Doe"
+                      className="w-full bg-slate-950/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Min 8 characters"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-                  />
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="jane@company.com"
+                      className="w-full bg-slate-950/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <ul className="space-y-1.5 pt-1">
-                {perks.map((perk) => (
-                  <li key={perk} className="flex items-center text-xs text-slate-400">
-                    <CheckCircle2 className="w-3.5 h-3.5 mr-2 text-indigo-400 shrink-0" />
-                    {perk}
-                  </li>
-                ))}
-              </ul>
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Min 8 characters"
+                      className="w-full bg-slate-950/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                    />
+                  </div>
+                </div>
 
-              <Button type="submit" loading={loading} className="w-full btn-primary-glow">
-                Create Account
-              </Button>
-            </form>
+                <ul className="space-y-1.5 pt-1">
+                  {perks.map((perk) => (
+                    <li key={perk} className="flex items-center text-xs text-slate-400">
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-2 text-indigo-400 shrink-0" />
+                      {perk}
+                    </li>
+                  ))}
+                </ul>
 
-            <p className="text-center text-xs text-slate-500">
-              By signing up, you agree to our{" "}
-              <Link href="/legal/terms" className="text-indigo-400 hover:underline">Terms of Service</Link>
-              {" "}and{" "}
-              <Link href="/legal/privacy" className="text-indigo-400 hover:underline">Privacy Policy</Link>.
-            </p>
-          </CardContent>
-        </Card>
+                <Button type="submit" loading={loading} className="w-full btn-primary-glow btn-shimmer">
+                  Create Account
+                </Button>
+              </form>
+
+              <p className="text-center text-xs text-slate-500">
+                By signing up, you agree to our{" "}
+                <Link href="/legal/terms" className="text-indigo-400 hover:underline">Terms of Service</Link>
+                {" "}and{" "}
+                <Link href="/legal/privacy" className="text-indigo-400 hover:underline">Privacy Policy</Link>.
+              </p>
+            </CardContent>
+          </Card>
+        </Tilt3DCard>
       </div>
     </div>
   );

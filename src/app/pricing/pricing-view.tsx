@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { formatPaise } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,19 +10,31 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Tilt3DCard, ScrollReveal } from "@/components/ui/motion";
 import { Check } from "lucide-react";
 
+interface PlanItem {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  monthlyPricePaise: number;
+  yearlyPricePaise: number;
+  monthlyQuotaUnits: number;
+  featuresJson: string;
+  popular: boolean;
+}
+
 export function PricingView({
   plans,
   isLoggedIn,
   currentSubscription,
 }: {
-  plans: any[];
+  plans: PlanItem[];
   isLoggedIn: boolean;
-  currentSubscription?: any;
+  currentSubscription?: { planId: string } | null;
 }) {
   const router = useRouter();
   const [interval, setInterval] = useState<"MONTHLY" | "YEARLY">("MONTHLY");
 
-  const handleSelectPlan = (plan: any) => {
+  const handleSelectPlan = (plan: PlanItem) => {
     if (!isLoggedIn) {
       router.push(`/auth/signin?redirect=/payment?planId=${plan.id}&interval=${interval}`);
       return;
@@ -36,38 +49,40 @@ export function PricingView({
   return (
     <div className="space-y-16">
       {/* Interval Toggle */}
-      <div className="flex flex-col items-center justify-center space-y-3">
-        <div className="bg-slate-900 border border-slate-800 p-1 rounded-xl inline-flex items-center shadow-inner">
-          <button
-            type="button"
-            onClick={() => setInterval("MONTHLY")}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
-              interval === "MONTHLY"
-                ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            Monthly Billing
-          </button>
-          <button
-            type="button"
-            onClick={() => setInterval("YEARLY")}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center space-x-1.5 ${
-              interval === "YEARLY"
-                ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <span>Annual Billing</span>
-            <Badge variant="brand" className="text-[10px] py-0 px-1.5 ml-1">
-              Save ~17%
-            </Badge>
-          </button>
+      <ScrollReveal>
+        <div className="flex flex-col items-center justify-center space-y-3">
+          <div className="glass-panel p-1.5 rounded-2xl inline-flex items-center shadow-xl">
+            <button
+              type="button"
+              onClick={() => setInterval("MONTHLY")}
+              className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 ${
+                interval === "MONTHLY"
+                  ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/35"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Monthly Billing
+            </button>
+            <button
+              type="button"
+              onClick={() => setInterval("YEARLY")}
+              className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 flex items-center space-x-1.5 ${
+                interval === "YEARLY"
+                  ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/35"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <span>Annual Billing</span>
+              <Badge variant="brand" className="text-[10px] py-0 px-1.5 ml-1 badge-shine">
+                Save ~17%
+              </Badge>
+            </button>
+          </div>
+          <p className="text-xs text-slate-400 text-center">
+            Transparent renewal pricing • Cancel anytime online with 1-click
+          </p>
         </div>
-        <p className="text-xs text-slate-400 text-center">
-          Transparent renewal pricing • Cancel anytime online with 1-click
-        </p>
-      </div>
+      </ScrollReveal>
 
       {/* Plans Grid with 3D Tilt */}
       <div
@@ -82,12 +97,12 @@ export function PricingView({
           const features: string[] = JSON.parse(plan.featuresJson || "[]");
 
           return (
-            <ScrollReveal key={plan.id} delay={idx * 80} className="h-full">
-              <Tilt3DCard className="h-full" intensity={6}>
+            <ScrollReveal key={plan.id} delay={idx * 80} direction="cinema" className="h-full">
+              <Tilt3DCard className="h-full rounded-2xl" intensity={6}>
                 <Card
                   className={`h-full flex flex-col relative transition-all duration-200 glass-card ${
                     plan.popular
-                      ? "border-2 border-indigo-500 shadow-xl shadow-indigo-500/15"
+                      ? "border-2 border-indigo-500 shadow-2xl shadow-indigo-500/20 border-scan"
                       : "hover:border-slate-700"
                   }`}
                 >
@@ -114,7 +129,7 @@ export function PricingView({
                           /{interval === "YEARLY" ? "year" : "mo"}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-400 mt-1">
+                      <div className="text-[11px] text-slate-400 mt-1 font-mono">
                         {plan.monthlyQuotaUnits.toLocaleString()} AI units/month
                       </div>
                     </div>
@@ -152,8 +167,8 @@ export function PricingView({
       </div>
 
       {/* Feature Comparison Matrix Table */}
-      <ScrollReveal>
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8">
+      <ScrollReveal direction="cinema">
+        <div className="glass-panel rounded-2xl p-6 sm:p-8">
           <h3 className="text-xl font-bold font-display text-white mb-6">Plan Feature Comparison</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-300">
@@ -168,7 +183,7 @@ export function PricingView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-xs">
-                <tr>
+                <tr className="hover:bg-slate-800/25 transition-colors">
                   <td className="py-3.5 px-4 font-medium text-white">Monthly AI Quota</td>
                   <td className="py-3.5 px-4">100 tokens</td>
                   <td className="py-3.5 px-4">1,000 tokens</td>
@@ -176,7 +191,7 @@ export function PricingView({
                   <td className="py-3.5 px-4 font-semibold text-violet-300">12,000 tokens</td>
                   <td className="py-3.5 px-4">25,000 tokens</td>
                 </tr>
-                <tr>
+                <tr className="hover:bg-slate-800/25 transition-colors">
                   <td className="py-3.5 px-4 font-medium text-white">Automated Code Review</td>
                   <td className="py-3.5 px-4 text-slate-500">—</td>
                   <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
@@ -184,7 +199,7 @@ export function PricingView({
                   <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
                   <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
                 </tr>
-                <tr>
+                <tr className="hover:bg-slate-800/25 transition-colors">
                   <td className="py-3.5 px-4 font-medium text-white">Full Repository Security Scan</td>
                   <td className="py-3.5 px-4 text-slate-500">—</td>
                   <td className="py-3.5 px-4 text-slate-500">—</td>
@@ -192,7 +207,7 @@ export function PricingView({
                   <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
                   <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
                 </tr>
-                <tr>
+                <tr className="hover:bg-slate-800/25 transition-colors">
                   <td className="py-3.5 px-4 font-medium text-white">Advanced Security Scan</td>
                   <td className="py-3.5 px-4 text-slate-500">—</td>
                   <td className="py-3.5 px-4 text-slate-500">—</td>
@@ -200,7 +215,7 @@ export function PricingView({
                   <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
                   <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
                 </tr>
-                <tr>
+                <tr className="hover:bg-slate-800/25 transition-colors">
                   <td className="py-3.5 px-4 font-medium text-white">Support SLA</td>
                   <td className="py-3.5 px-4">Community</td>
                   <td className="py-3.5 px-4">48 hours</td>
@@ -208,7 +223,7 @@ export function PricingView({
                   <td className="py-3.5 px-4 font-semibold text-violet-300">&lt; 4 hours</td>
                   <td className="py-3.5 px-4 font-semibold text-emerald-300">Dedicated Slack / 1h</td>
                 </tr>
-                <tr>
+                <tr className="hover:bg-slate-800/25 transition-colors">
                   <td className="py-3.5 px-4 font-medium text-white">Dedicated Onboarding</td>
                   <td className="py-3.5 px-4 text-slate-500">—</td>
                   <td className="py-3.5 px-4 text-slate-500">—</td>
@@ -216,7 +231,7 @@ export function PricingView({
                   <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
                   <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
                 </tr>
-                <tr>
+                <tr className="hover:bg-slate-800/25 transition-colors">
                   <td className="py-3.5 px-4 font-medium text-white">Centralized Team Invoicing</td>
                   <td className="py-3.5 px-4 text-slate-500">—</td>
                   <td className="py-3.5 px-4 text-slate-500">—</td>
@@ -230,21 +245,23 @@ export function PricingView({
         </div>
       </ScrollReveal>
 
-      {/* Subscription Disclosures & Cancellation Policy */}
-      <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-6 text-xs text-slate-400 space-y-3">
-        <h4 className="text-sm font-semibold text-slate-200">
-          Recurring Billing &amp; Cancellation Disclosures
-        </h4>
-        <p>
-          • <strong>Renewal Frequency:</strong> Subscriptions automatically renew at the chosen interval ({interval === "YEARLY" ? "Annually" : "Monthly"}) until canceled via your Learner Dashboard.
-        </p>
-        <p>
-          • <strong>Cancellation Terms:</strong> You can cancel your recurring subscription at any time. Cancellation immediately stops future billing; your plan access remains fully active until the current paid period ends.
-        </p>
-        <p>
-          • <strong>Refund Policy for Subscriptions:</strong> Subject to our 48-hour subscription review policy provided less than 10% of monthly quotas have been consumed. Please consult the <a href="/legal/refund-policy" className="text-indigo-400 hover:underline">Refund Policy</a> for complete details.
-        </p>
-      </div>
+      {/* Subscription Disclosures */}
+      <ScrollReveal>
+        <div className="glass-card rounded-2xl p-6 text-xs text-slate-400 space-y-3">
+          <h4 className="text-sm font-semibold text-slate-200 font-display">
+            Recurring Billing &amp; Cancellation Disclosures
+          </h4>
+          <p>
+            • <strong>Renewal Frequency:</strong> Subscriptions automatically renew at the chosen interval ({interval === "YEARLY" ? "Annually" : "Monthly"}) until canceled via your Learner Dashboard.
+          </p>
+          <p>
+            • <strong>Cancellation Terms:</strong> You can cancel your recurring subscription at any time. Cancellation immediately stops future billing; your plan access remains fully active until the current paid period ends.
+          </p>
+          <p>
+            • <strong>Refund Policy for Subscriptions:</strong> Subject to our 48-hour subscription review policy provided less than 10% of monthly quotas have been consumed. Please consult the <Link href="/legal/refund-policy" className="text-indigo-400 hover:underline">Refund Policy</Link> for complete details.
+          </p>
+        </div>
+      </ScrollReveal>
     </div>
   );
 }
