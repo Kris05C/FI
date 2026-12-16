@@ -3,6 +3,196 @@ import crypto from "crypto";
 import { prisma } from "@/lib/db/prisma";
 import { fulfilCompletedOrder } from "@/lib/payments/fulfilment";
 
+function dateFromUnixSeconds(value: unknown): Date | null {
+  return typeof value === "number" && Number.isFinite(value)
+    ? new Date(value * 1000)
+    : null;
+}
+
+function getSubscriptionPeriodEnd(start: Date, interval: string): Date {
+  const end = new Date(start);
+  if (interval === "YEARLY") {
+    end.setUTCFullYear(end.getUTCFullYear() + 1);
+  } else {
+    end.setUTCMonth(end.getUTCMonth() + 1);
+  }
+  return end;
+}
+
+async function processSubscriptionEvent(event: any) {
+  const entity = event.payload?.subscription?.entity;
+  const providerSubscriptionId = entity?.id;
+  const localSubscriptionId = entity?.notes?.fi_subscription_id;
+  if (typeof providerSubscriptionId !== "string") {
+    throw new Error("Subscription webhook is missing its provider subscription ID.");
+  }
+
+  const subscription = await prisma.subscription.findFirst({
+    where: {
+      OR: [
+        { providerSubId: providerSubscriptionId },
+        ...(typeof localSubscriptionId === "string" ? [{ id: localSubscriptionId }] : []),
+      ],
+    },
+    include: { plan: true },
+  });
+  if (!subscription) {
+    throw new Error(`Unknown Razorpay subscription: ${providerSubscriptionId}`);
+  }
+
+  const eventType = event.event as string;
+  if (eventType === "subscription.authenticated") {
+    await prisma.subscription.updateMany({
+      where: { id: subscription.id, status: "CREATED" },
+      data: { providerSubId: providerSubscriptionId, status: "AUTHENTICATED" },
+    });
+    return;
+  }
+
+  if (eventType === "subscription.pending" ||
+      eventType === "subscription.halted" ||
+      eventType === "subscription.paused") {
+    await prisma.subscription.update({
+      where: { id: subscription.id },
+      data: { providerSubId: providerSubscriptionId, status: "PAST_DUE" },
+    });
+    return;
+  }
+
+  if (eventType === "subscription.cancelled") {
+    await prisma.subscription.update({
+      where: { id: subscription.id },
+      data: {
+        providerSubId: providerSubscriptionId,
+        status: "CANCELED",
+        canceledAt: new Date(),
+        checkoutLockUserId: null,
+      },
+    });
+    return;
+  }
+
+  if (eventType === "subscription.completed") {
+    await prisma.subscription.update({
+      where: { id: subscription.id },
+      data: {
+        providerSubId: providerSubscriptionId,
+        status: "COMPLETED",
+        canceledAt: new Date(),
+        checkoutLockUserId: null,
+      },
+    });
+    return;
+  }
+
+  if (eventType !== "subscription.charged") {
+    return;
+  }
+
+  const payment = event.payload?.payment?.entity;
+  const providerPaymentId = payment?.id;
+  const amountPaise = payment?.amount;
+  const expectedAmount =
+    subscription.interval === "YEARLY"
+      ? subscription.plan.yearlyPricePaise
+      : subscription.plan.monthlyPricePaise;
+  if (
+    typeof providerPaymentId !== "string" ||
+    typeof amountPaise !== "number" ||
+    amountPaise !== expectedAmount ||
+    payment.currency !== "INR"
+  ) {
+    throw new Error(
+      `Razorpay subscription charge did not match the configured plan (${providerSubscriptionId}).`
+    );
+  }
+
+  const periodStart =
+    dateFromUnixSeconds(entity.current_start) ||
+    dateFromUnixSeconds(payment.created_at) ||
+    new Date();
+  const periodEnd =
+    dateFromUnixSeconds(entity.current_end) ||
+    getSubscriptionPeriodEnd(periodStart, subscription.interval);
+  await prisma.subscription.updateMany({
+    where: {
+      userId: subscription.userId,
+      status: "ACTIVE",
+      id: { not: subscription.id },
+    },
+    data: { status: "CANCELED", canceledAt: new Date() },
+  });
+  await prisma.subscription.update({
+    where: { id: subscription.id },
+    data: {
+      providerSubId: providerSubscriptionId,
+      status: "ACTIVE",
+      checkoutLockUserId: null,
+      currentPeriodStart: periodStart,
+      currentPeriodEnd: periodEnd,
+    },
+  });
+
+  const publicOrderId = `SUB-${providerPaymentId.replace(/[^A-Za-z0-9_-]/g, "")}`;
+  const taxAmountPaise = Math.round((amountPaise * 18) / 118);
+  const paymentMethod =
+    typeof payment.method === "string" ? payment.method.toUpperCase() : "UNKNOWN";
+  const lastFour = payment.card?.last4;
+  const maskedReference =
+    paymentMethod === "CARD" && typeof lastFour === "string"
+      ? `•••• ${lastFour}`
+      : paymentMethod;
+
+  await prisma.$transaction(async (tx) => {
+    if (await tx.order.findUnique({ where: { publicOrderId } })) {
+      return;
+    }
+
+    await tx.order.create({
+      data: {
+        publicOrderId,
+        userId: subscription.userId,
+        itemType: "PLAN_SUBSCRIPTION",
+        currency: "INR",
+        grossAmountPaise: amountPaise,
+        taxAmountPaise,
+        netAmountPaise: amountPaise - taxAmountPaise,
+        status: "COMPLETED",
+        billingInterval: subscription.interval,
+        items: {
+          create: {
+            title: `${subscription.plan.name} (${subscription.interval === "YEARLY" ? "Annual" : "Monthly"})`,
+            planId: subscription.planId,
+            pricePaise: amountPaise,
+          },
+        },
+        payments: {
+          create: {
+            provider: "RAZORPAY",
+            providerPaymentId,
+            providerSubscriptionId,
+            paymentMethod,
+            maskedReference,
+            status: "SUCCESS",
+            signatureVerified: true,
+            capturedAt: dateFromUnixSeconds(payment.created_at) || new Date(),
+          },
+        },
+      },
+    });
+
+    await tx.notification.create({
+      data: {
+        userId: subscription.userId,
+        title: "Subscription payment confirmed",
+        message: `Your ${subscription.plan.name} subscription payment was confirmed.`,
+        type: "PURCHASE",
+        linkUrl: "/dashboard/ai-plan",
+      },
+    });
+  });
+}
+
 export async function POST(req: NextRequest) {
   try {
     const rawBody = await req.text();
@@ -43,6 +233,10 @@ export async function POST(req: NextRequest) {
 
     if (existing && existing.processed) {
       return NextResponse.json({ received: true, duplicate: true }, { status: 200 });
+    }
+
+    if (eventType.startsWith("subscription.")) {
+      await processSubscriptionEvent(event);
     }
 
     // Handle payment.captured

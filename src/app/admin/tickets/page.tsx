@@ -30,7 +30,8 @@ const categoryLabels: Record<string, string> = {
   REFUND:         "Refund Status",
   COURSE_CONTENT: "Course Curriculum",
   TECHNICAL:      "Platform & Technical",
-  DIRECT_FOUNDER: "Direct CEO & CFO Escalation",
+  DIRECT_FOUNDER: "General inquiry",
+  GENERAL:        "General question",
 };
 
 export default async function AdminTicketsPage() {
@@ -58,7 +59,7 @@ export default async function AdminTicketsPage() {
             </h1>
           </div>
           <p className="text-sm text-slate-400 mt-1 sm:ml-12">
-            Auto-routed to CEO &amp; CFO. Update status to notify customers in-app and via email.
+            Review incoming requests and update ticket status. Email notifications require valid SMTP configuration.
           </p>
         </div>
       </ScrollReveal>

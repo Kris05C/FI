@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { getPaymentAdapter, DemoSandboxPaymentAdapter } from "@/lib/payments/adapter";
+import {
+  createRazorpaySubscription,
+  SUBSCRIPTION_AUTHORIZATION_TTL_SECONDS,
+  validateRazorpayPlan,
+} from "@/lib/payments/razorpay-subscriptions";
 
 export async function POST(req: NextRequest) {
   try {
@@ -32,6 +38,7 @@ export async function POST(req: NextRequest) {
     const publicOrderId = `ORD-${new Date().getFullYear()}-${randomSuffix}`;
     let grossAmountPaise = 0;
     let itemTitle = "";
+    let resolvedPlan: Awaited<ReturnType<typeof prisma.plan.findUnique>> = null;
 
     // 1. Resolve Item & Pricing on Server (never trust client prices)
     if (itemType === "COURSE") {
@@ -63,6 +70,7 @@ export async function POST(req: NextRequest) {
       if (!plan || !plan.active) {
         return NextResponse.json({ error: "Plan not found" }, { status: 404 });
       }
+      resolvedPlan = plan;
       grossAmountPaise =
         safeInterval === "YEARLY" ? plan.yearlyPricePaise : plan.monthlyPricePaise;
       itemTitle = `${plan.name} (${safeInterval === "YEARLY" ? "Annual" : "Monthly"})`;
@@ -74,6 +82,157 @@ export async function POST(req: NextRequest) {
 
     // 3. Process via Modular Payment Adapter
     const adapter = getPaymentAdapter();
+    if (itemType === "PLAN_SUBSCRIPTION" && adapter.name === "RAZORPAY") {
+      if (!resolvedPlan || grossAmountPaise <= 0) {
+        return NextResponse.json(
+          { error: "A paid plan is required for recurring billing" },
+          { status: 400 }
+        );
+      }
+
+      const providerPlanId =
+        safeInterval === "YEARLY"
+          ? resolvedPlan.razorpayYearlyPlanId
+          : resolvedPlan.razorpayMonthlyPlanId;
+      if (!providerPlanId) {
+        return NextResponse.json(
+          { error: "Recurring billing is not configured for this plan yet" },
+          { status: 503 }
+        );
+      }
+
+      const existingSubscriptions = await prisma.subscription.findMany({
+        where: {
+          userId: user.id,
+          status: { in: ["CREATED", "AUTHENTICATED", "PAST_DUE", "ACTIVE"] },
+        },
+        include: {
+          plan: {
+            select: { id: true, name: true, monthlyPricePaise: true, yearlyPricePaise: true },
+          },
+        },
+      });
+      const now = Date.now();
+      const expiredCheckoutIds = existingSubscriptions
+        .filter(
+          (subscription) =>
+            subscription.status === "CREATED" &&
+            subscription.createdAt.getTime() <=
+              now - (SUBSCRIPTION_AUTHORIZATION_TTL_SECONDS + 300) * 1000
+        )
+        .map((subscription) => subscription.id);
+      if (expiredCheckoutIds.length) {
+        await prisma.subscription.updateMany({
+          where: { id: { in: expiredCheckoutIds }, status: "CREATED" },
+          data: { status: "FAILED", checkoutLockUserId: null },
+        });
+      }
+
+      const existingSubscription = existingSubscriptions.find(
+        (subscription) =>
+          !expiredCheckoutIds.includes(subscription.id) &&
+          (subscription.status !== "ACTIVE" ||
+            subscription.currentPeriodEnd.getTime() > now) &&
+          (subscription.plan.monthlyPricePaise > 0 ||
+            subscription.plan.yearlyPricePaise > 0)
+      );
+      if (existingSubscription) {
+        if (
+          existingSubscription.status === "CREATED" &&
+          existingSubscription.planId === resolvedPlan.id &&
+          existingSubscription.interval === safeInterval &&
+          existingSubscription.providerSubId
+        ) {
+          return NextResponse.json({
+            success: true,
+            subscriptionCheckout: {
+              provider: "RAZORPAY",
+              subscriptionId: existingSubscription.providerSubId,
+              keyId: process.env.RAZORPAY_KEY_ID,
+              currency: "INR",
+              name: "Fi",
+              description: `${existingSubscription.plan.name} (${safeInterval === "YEARLY" ? "Annual" : "Monthly"})`,
+              email: user.email,
+            },
+            subscription: {
+              id: existingSubscription.id,
+              status: existingSubscription.status,
+            },
+          });
+        }
+        return NextResponse.json(
+          { error: "You already have a subscription that must be managed first" },
+          { status: 409 }
+        );
+      }
+
+      let localSubscription;
+      try {
+        localSubscription = await prisma.subscription.create({
+          data: {
+            userId: user.id,
+            planId: resolvedPlan.id,
+            interval: safeInterval,
+            status: "CREATED",
+            checkoutLockUserId: user.id,
+            currentPeriodStart: new Date(),
+            currentPeriodEnd: new Date(),
+          },
+        });
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2002"
+        ) {
+          return NextResponse.json(
+            { error: "A subscription checkout is already being created" },
+            { status: 409 }
+          );
+        }
+        throw error;
+      }
+
+      try {
+        await validateRazorpayPlan({
+          planId: providerPlanId,
+          interval: safeInterval,
+          amountPaise: grossAmountPaise,
+        });
+        const { subscription, keyId } = await createRazorpaySubscription({
+          planId: providerPlanId,
+          interval: safeInterval,
+          localSubscriptionId: localSubscription.id,
+        });
+        await prisma.subscription.update({
+          where: { id: localSubscription.id },
+          data: { providerSubId: subscription.id },
+        });
+
+        return NextResponse.json({
+          success: true,
+          subscriptionCheckout: {
+            provider: "RAZORPAY",
+            subscriptionId: subscription.id,
+            keyId,
+            currency: "INR",
+            name: "Fi",
+            description: itemTitle,
+            email: user.email,
+          },
+          subscription: {
+            id: localSubscription.id,
+            status: "CREATED",
+          },
+        });
+      } catch (error) {
+        await prisma.subscription.update({
+          where: { id: localSubscription.id },
+          data: { status: "FAILED", checkoutLockUserId: null },
+        });
+        throw error;
+      }
+    }
+
     const orderResult = await adapter.createOrder({
       orderId: publicOrderId,
       amountPaise: grossAmountPaise,

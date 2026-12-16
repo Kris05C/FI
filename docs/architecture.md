@@ -1,7 +1,7 @@
 # FI Platform Architecture Overview
 
 ## Overview
-**FI** is a full-stack technology-learning and recurring AI-subscription platform founded by Krishna Chaurasiya (`chaurasiyakrishn05@gmail.com` • `+91 7559315089`). This document details the architectural boundaries, security design, and engineering patterns implemented in the FI platform.
+**FI** is a technology-learning and AI-subscription platform founded by Krishna Chaurasiya. Public business contact details should use a dedicated support address; personal contact details must not be embedded in the application or documentation.
 
 ## Architecture Diagram
 

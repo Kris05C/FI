@@ -4,8 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
-  CheckCircle2, AlertCircle, Mail, Send, Phone,
-  MessageSquare, Sparkles, ChevronDown, ArrowRight,
+  CheckCircle2, AlertCircle, Send, Sparkles, ChevronDown, ArrowRight,
 } from "lucide-react";
 
 const CATEGORIES = [
@@ -13,7 +12,7 @@ const CATEGORIES = [
   { value: "BILLING",        label: "Payment, Invoices & Subscriptions" },
   { value: "REFUND",         label: "Refund Status / Eligibility" },
   { value: "TECHNICAL",      label: "Platform & Media Streaming" },
-  { value: "DIRECT_FOUNDER", label: "Direct CEO & CFO Escalation" },
+  { value: "GENERAL", label: "General question" },
 ];
 
 const PRIORITIES = [
@@ -57,11 +56,6 @@ export function ContactForm({
   const [ticketId, setTicketId] = useState<string | null>(null);
   const [emailDispatched, setEmailDispatched] = useState(false);
 
-  const founderPhone    = process.env.NEXT_PUBLIC_FOUNDER_PHONE || "+91 7559315089";
-  const founderPhoneRaw = process.env.NEXT_PUBLIC_FOUNDER_PHONE_RAW || "7559315089";
-  const founderEmail    = process.env.NEXT_PUBLIC_FOUNDER_EMAIL || "chaurasiyakrishn05@gmail.com";
-  const cfoEmail        = "edeathshree27@gmail.com";
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !subject.trim() || !message.trim()) {
@@ -88,16 +82,6 @@ export function ContactForm({
     }
   };
 
-  const whatsappUrl = `https://wa.me/91${founderPhoneRaw}?text=${encodeURIComponent(
-    `Hello Krishna Chaurasiya, I submitted a support ticket on Fi:\n\nTicket: ${ticketId || "New"}\nName: ${name}\nTopic: ${subject}\n\n${message}`
-  )}`;
-
-  const mailtoBothUrl = `mailto:${founderEmail}?cc=${encodeURIComponent(cfoEmail)}&subject=${encodeURIComponent(
-    `[Fi Ticket ${ticketId || "Inquiry"}] ${subject}`
-  )}&body=${encodeURIComponent(
-    `Name: ${name}\nEmail: ${email}\nPhone: ${phone}\nCategory: ${category}\nPriority: ${priority}\n\nMessage:\n${message}`
-  )}`;
-
   if (ticketId) {
     return (
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-6 animate-scale-in">
@@ -117,47 +101,11 @@ export function ContactForm({
           </p>
           <p className="text-xs text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
             {emailDispatched ? (
-              <>
-                Ticket saved and email alerts dispatched to <strong className="text-slate-200">CEO</strong> ({founderEmail}) and{" "}
-                <strong className="text-slate-200">CFO</strong> ({cfoEmail}). Expect a response within 24 business hours.
-              </>
+              "Your ticket has been saved and sent to the configured FI support address."
             ) : (
-              <>
-                Your ticket is saved in our Support Desk &amp; Admin Helpdesk (<strong className="text-slate-200">{ticketId}</strong>). Automated SMTP email is not configured in this environment, so use the direct options below if you also want to message immediately.
-              </>
+              "Your ticket is saved in the FI Support Desk. Email notifications are not available right now; sign in to track your ticket."
             )}
           </p>
-        </div>
-
-        <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 text-left space-y-3">
-          <p className="text-xs font-semibold text-slate-300 font-display">
-            Need faster assistance? Connect directly:
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition-colors"
-            >
-              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-              WhatsApp CEO
-            </a>
-            <a
-              href={`tel:+91${founderPhoneRaw}`}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors"
-            >
-              <Phone className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-              Call Now
-            </a>
-            <a
-              href={mailtoBothUrl}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors"
-            >
-              <Mail className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              Email CEO &amp; CFO
-            </a>
-          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -198,8 +146,7 @@ export function ContactForm({
         </div>
         <h2 className="text-lg font-bold font-display text-white">Submit a Support Ticket</h2>
         <p className="text-sm text-slate-400 mt-0.5">
-          Routed directly to <strong className="text-slate-200">CEO</strong> &amp;{" "}
-          <strong className="text-slate-200">CFO</strong> upon submission.
+          Share the details needed for our support team to investigate your request.
         </p>
       </div>
 
@@ -313,12 +260,6 @@ export function ContactForm({
             <Send className="w-3.5 h-3.5 mr-1.5" />
             Submit Ticket
           </Button>
-          <span className="text-[11px] text-slate-400">
-            Emergency:{" "}
-            <a href={`tel:+91${founderPhoneRaw}`} className="text-emerald-400 font-semibold hover:underline">
-              {founderPhone}
-            </a>
-          </span>
         </div>
       </form>
     </div>

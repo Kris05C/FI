@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
+import { cancelRazorpaySubscription } from "@/lib/payments/razorpay-subscriptions";
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,7 +10,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { subscriptionId } = await req.json();
+    const body = await req.json();
+    const subscriptionId = body.subscriptionId;
+    if (typeof subscriptionId !== "string" || !subscriptionId) {
+      return NextResponse.json({ error: "subscriptionId is required" }, { status: 400 });
+    }
 
     const sub = await prisma.subscription.findFirst({
       where: {
@@ -22,12 +27,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Subscription not found" }, { status: 404 });
     }
 
-    // Cancellation rule: Stops future renewals at period end
+    if (sub.cancelAtPeriodEnd) {
+      return NextResponse.json({ success: true, subscription: sub });
+    }
+
+    if (sub.providerSubId) {
+      await cancelRazorpaySubscription(sub.providerSubId);
+    }
+
     const updated = await prisma.subscription.update({
       where: { id: sub.id },
       data: {
         cancelAtPeriodEnd: true,
-        canceledAt: new Date(),
       },
     });
 

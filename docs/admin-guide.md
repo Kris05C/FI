@@ -3,10 +3,10 @@
 ## Admin Console Access
 The Admin Console is located at `/admin` and is strictly protected by server-side authorization. Only accounts with role `ADMIN` or `CONTENT_MANAGER` can access administrative routes and API endpoints.
 
-Default seeded administrator:
-- **Email**: `chaurasiyakrishn05@gmail.com`
-- **Role**: `ADMIN`
-- **Password**: `Password123!`
+Do not use a seeded development account in a deployed environment. Create a
+unique operator account through the sign-up page and grant the `ADMIN` role
+through a restricted, audited database operation. Never publish or reuse
+development seed credentials.
 
 ## Administrative Capabilities
 1. **Course & Curriculum Management (`/admin/courses`)**:
@@ -14,9 +14,11 @@ Default seeded administrator:
    - Reorder modules and lessons, configure previewable lessons, and set pricing in INR paise.
    - Adjust course-specific refund eligibility windows.
 
-2. **AI Plans & Entitlement Configuration (`/admin/plans`)**:
-   - Manage monthly and yearly pricing for Free, Starter, Pro, and Team tiers.
-   - Set monthly quota thresholds and feature flags.
+2. **AI Plans & Entitlements**:
+   - The current application does not include an `/admin/plans` management page.
+   - Provision or change production plans only through a reviewed database
+     migration or restricted SQL operation until a validated plan editor is
+     implemented. Verify prices, quotas, and features before publishing.
 
 3. **Refund Review Flow (`/admin/refunds`)**:
    - Review incoming refund requests with customer notes and usage breakdown.
@@ -24,7 +26,7 @@ Default seeded administrator:
    - Execute provider refund actions with idempotency keys.
 
 4. **Financial Reconciliation & Analytics (`/admin/analytics`)**:
-   - View gross sales, GST tax reserves, provider processing fees, refunded capital, and net retained proceeds.
+   - View financial summaries and export configured reports.
    - All figures calculated at paise precision.
    - Export sanitized financial summaries (no private credentials or raw card data).
 

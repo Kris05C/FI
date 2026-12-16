@@ -212,14 +212,44 @@ export class RazorpayPaymentAdapter implements IPaymentAdapter {
 }
 
 export function getPaymentAdapter(providerOverride?: string): IPaymentAdapter {
-  const provider = (providerOverride || process.env.PAYMENT_PROVIDER || "DEMO_SANDBOX").toUpperCase();
+  const configuredProvider = providerOverride || process.env.PAYMENT_PROVIDER;
+  const isProduction = process.env.NODE_ENV === "production";
+
+  if (isProduction && !configuredProvider) {
+    throw new Error("PAYMENT_PROVIDER must be explicitly configured in production.");
+  }
+
+  const provider = (configuredProvider || "DEMO_SANDBOX").toUpperCase();
   if (provider === "RAZORPAY") {
-    return new RazorpayPaymentAdapter(
-      process.env.RAZORPAY_KEY_ID || "",
-      process.env.RAZORPAY_KEY_SECRET || ""
+    const keyId = process.env.RAZORPAY_KEY_ID || "";
+    const keySecret = process.env.RAZORPAY_KEY_SECRET || "";
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || "";
+    if (
+      isProduction &&
+      (!keyId.startsWith("rzp_live_") ||
+        !keySecret ||
+        keySecret.includes("placeholder") ||
+        !webhookSecret ||
+        webhookSecret.includes("placeholder"))
+    ) {
+      throw new Error(
+        "Production requires live Razorpay keys and a configured webhook secret."
+      );
+    }
+
+    const adapter = new RazorpayPaymentAdapter(
+      keyId,
+      keySecret
     );
+    if (isProduction && adapter.isSandbox) {
+      throw new Error("Razorpay test credentials cannot be used in production.");
+    }
+    return adapter;
   }
   if (provider === "DEMO_SANDBOX") {
+    if (isProduction) {
+      throw new Error("DEMO_SANDBOX cannot be used in production.");
+    }
     return new DemoSandboxPaymentAdapter();
   }
   throw new Error(`Unsupported payment provider: ${provider}`);

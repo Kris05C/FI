@@ -33,6 +33,19 @@ export function PricingView({
 }) {
   const router = useRouter();
   const [interval, setInterval] = useState<"MONTHLY" | "YEARLY">("MONTHLY");
+  const planFeatures = new Map<string, string[]>(
+    plans.map((plan) => [
+      plan.id,
+      JSON.parse(plan.featuresJson || "[]") as string[],
+    ])
+  );
+  const comparisonFeatures = Array.from(
+    new Set(
+      Array.from(planFeatures.values()).flat().filter(
+        (feature) => !feature.includes("AI usage units per calendar month")
+      )
+    )
+  );
 
   const handleSelectPlan = (plan: PlanItem) => {
     if (!isLoggedIn) {
@@ -73,13 +86,10 @@ export function PricingView({
               }`}
             >
               <span>Annual Billing</span>
-              <Badge variant="brand" className="text-[10px] py-0 px-1.5 ml-1 badge-shine">
-                Save ~17%
-              </Badge>
             </button>
           </div>
           <p className="text-xs text-slate-400 text-center">
-            Transparent renewal pricing • Cancel anytime online with 1-click
+            Paid plans renew automatically at the displayed interval until canceled.
           </p>
         </div>
       </ScrollReveal>
@@ -94,7 +104,7 @@ export function PricingView({
           const pricePaise =
             interval === "YEARLY" ? plan.yearlyPricePaise : plan.monthlyPricePaise;
           const isCurrent = currentSubscription?.planId === plan.id;
-          const features: string[] = JSON.parse(plan.featuresJson || "[]");
+          const features = planFeatures.get(plan.id) || [];
 
           return (
             <ScrollReveal key={plan.id} delay={idx * 80} direction="cinema" className="h-full">
@@ -166,7 +176,7 @@ export function PricingView({
         })}
       </div>
 
-      {/* Feature Comparison Matrix Table */}
+      {/* Catalog-driven feature comparison */}
       <ScrollReveal direction="cinema">
         <div className="glass-panel rounded-2xl p-6 sm:p-8">
           <h3 className="text-xl font-bold font-display text-white mb-6">Plan Feature Comparison</h3>
@@ -175,70 +185,34 @@ export function PricingView({
               <thead className="text-xs uppercase text-slate-400 border-b border-slate-800 bg-slate-950/60">
                 <tr>
                   <th className="py-3 px-4">Feature</th>
-                  <th className="py-3 px-4">Free Explorer</th>
-                  <th className="py-3 px-4">Starter AI</th>
-                  <th className="py-3 px-4 text-indigo-400">Pro Engineer</th>
-                  <th className="py-3 px-4 text-violet-400">Professional</th>
-                  <th className="py-3 px-4">Team Enterprise</th>
+                  {plans.map((plan) => (
+                    <th key={plan.id} className="py-3 px-4">{plan.name}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-xs">
                 <tr className="hover:bg-slate-800/25 transition-colors">
-                  <td className="py-3.5 px-4 font-medium text-white">Monthly AI Quota</td>
-                  <td className="py-3.5 px-4">100 tokens</td>
-                  <td className="py-3.5 px-4">1,000 tokens</td>
-                  <td className="py-3.5 px-4 font-semibold text-indigo-300">5,000 tokens</td>
-                  <td className="py-3.5 px-4 font-semibold text-violet-300">12,000 tokens</td>
-                  <td className="py-3.5 px-4">25,000 tokens</td>
+                  <td className="py-3.5 px-4 font-medium text-white">AI usage units / month</td>
+                  {plans.map((plan) => (
+                    <td key={plan.id} className="py-3.5 px-4">
+                      {plan.monthlyQuotaUnits.toLocaleString()}
+                    </td>
+                  ))}
                 </tr>
-                <tr className="hover:bg-slate-800/25 transition-colors">
-                  <td className="py-3.5 px-4 font-medium text-white">Automated Code Review</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                </tr>
-                <tr className="hover:bg-slate-800/25 transition-colors">
-                  <td className="py-3.5 px-4 font-medium text-white">Full Repository Security Scan</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                </tr>
-                <tr className="hover:bg-slate-800/25 transition-colors">
-                  <td className="py-3.5 px-4 font-medium text-white">Advanced Security Scan</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                </tr>
-                <tr className="hover:bg-slate-800/25 transition-colors">
-                  <td className="py-3.5 px-4 font-medium text-white">Support SLA</td>
-                  <td className="py-3.5 px-4">Community</td>
-                  <td className="py-3.5 px-4">48 hours</td>
-                  <td className="py-3.5 px-4 font-semibold text-indigo-300">&lt; 12 hours</td>
-                  <td className="py-3.5 px-4 font-semibold text-violet-300">&lt; 4 hours</td>
-                  <td className="py-3.5 px-4 font-semibold text-emerald-300">Dedicated Slack / 1h</td>
-                </tr>
-                <tr className="hover:bg-slate-800/25 transition-colors">
-                  <td className="py-3.5 px-4 font-medium text-white">Dedicated Onboarding</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                </tr>
-                <tr className="hover:bg-slate-800/25 transition-colors">
-                  <td className="py-3.5 px-4 font-medium text-white">Centralized Team Invoicing</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4 text-slate-500">—</td>
-                  <td className="py-3.5 px-4"><Check className="w-4 h-4 text-emerald-400" /></td>
-                </tr>
+                {comparisonFeatures.map((feature) => (
+                  <tr key={feature} className="hover:bg-slate-800/25 transition-colors">
+                    <td className="py-3.5 px-4 font-medium text-white">{feature}</td>
+                    {plans.map((plan) => (
+                      <td key={plan.id} className="py-3.5 px-4">
+                        {planFeatures.get(plan.id)?.includes(feature) ? (
+                          <Check className="w-4 h-4 text-emerald-400" />
+                        ) : (
+                          <span className="text-slate-600">—</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -252,14 +226,15 @@ export function PricingView({
             Recurring Billing &amp; Cancellation Disclosures
           </h4>
           <p>
-            • <strong>Renewal Frequency:</strong> Subscriptions automatically renew at the chosen interval ({interval === "YEARLY" ? "Annually" : "Monthly"}) until canceled via your Learner Dashboard.
+            • <strong>Renewal Frequency:</strong> Paid plans renew automatically at the selected interval ({interval === "YEARLY" ? "annually" : "monthly"}) until canceled.
           </p>
           <p>
-            • <strong>Cancellation Terms:</strong> You can cancel your recurring subscription at any time. Cancellation immediately stops future billing; your plan access remains fully active until the current paid period ends.
+            • <strong>Cancellation Terms:</strong> Request cancellation from your learner dashboard. After the provider confirms the request, no later renewal should be charged; paid access remains through the current billing period.
           </p>
           <p>
-            • <strong>Refund Policy for Subscriptions:</strong> Subject to our 48-hour subscription review policy provided less than 10% of monthly quotas have been consumed. Please consult the <Link href="/legal/refund-policy" className="text-indigo-400 hover:underline">Refund Policy</Link> for complete details.
+            • <strong>Refunds:</strong> Canceling a subscription does not itself issue a refund. See the <Link href="/legal/refund-policy" className="text-indigo-400 hover:underline">Refund Policy</Link>; its terms must be finalized before launch.
           </p>
+          <p>Recurring payment availability depends on the merchant account and the countries and payment methods supported by Razorpay.</p>
         </div>
       </ScrollReveal>
     </div>

@@ -9,12 +9,25 @@ export default async function DashboardAIPlanPage() {
   const user = await getSessionUser();
   if (!user) return null;
 
+  const now = new Date();
+  const quotaPeriodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const subscription = await prisma.subscription.findFirst({
-    where: { userId: user.id, status: "ACTIVE" },
+    where: {
+      userId: user.id,
+      OR: [
+        {
+          status: "ACTIVE",
+          currentPeriodStart: { lte: now },
+          currentPeriodEnd: { gt: now },
+        },
+        { status: { in: ["CREATED", "AUTHENTICATED", "PAST_DUE"] } },
+      ],
+    },
     include: {
       plan: true,
-      usageRecords: true,
+      usageRecords: { where: { timestamp: { gte: quotaPeriodStart } } },
     },
+    orderBy: { updatedAt: "desc" },
   });
 
   const unitsUsed = subscription

@@ -56,9 +56,22 @@ export default async function CoursesCataloguePage({
   const courses = await prisma.course.findMany({
     where: whereClause,
     orderBy,
-    include: {
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      subtitle: true,
+      category: true,
+      level: true,
+      durationHours: true,
+      pricePaise: true,
+      originalPricePaise: true,
+      thumbnailUrl: true,
+      instructorName: true,
       modules: {
-        include: { lessons: true },
+        select: {
+          _count: { select: { lessons: true } },
+        },
       },
     },
   });
@@ -223,7 +236,7 @@ export default async function CoursesCataloguePage({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
             {courses.map((course, idx) => {
               const lessonCount = course.modules.reduce(
-                (acc, m) => acc + m.lessons.length,
+                (acc, module) => acc + module._count.lessons,
                 0
               );
               const discountPct =

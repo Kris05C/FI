@@ -24,10 +24,13 @@ export default async function PricingPage() {
 
   let currentSubscription = null;
   if (user) {
+    const now = new Date();
     currentSubscription = await prisma.subscription.findFirst({
       where: {
         userId: user.id,
         status: "ACTIVE",
+        currentPeriodStart: { lte: now },
+        currentPeriodEnd: { gt: now },
       },
       include: { plan: true },
     });

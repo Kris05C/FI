@@ -21,7 +21,16 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/(.*)",
-        headers: securityHeaders,
+        headers:
+          process.env.NODE_ENV === "production"
+            ? [
+                ...securityHeaders,
+                {
+                  key: "Strict-Transport-Security",
+                  value: "max-age=63072000; includeSubDomains; preload",
+                },
+              ]
+            : securityHeaders,
       },
     ];
   },

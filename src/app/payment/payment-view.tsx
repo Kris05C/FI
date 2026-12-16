@@ -186,6 +186,7 @@ export function PaymentView({ item, userEmail, userName }: PaymentViewProps) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isDemoOrder, setIsDemoOrder] = useState(false);
+  const [subscriptionPending, setSubscriptionPending] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
   const [sandboxChallenge, setSandboxChallenge] = useState<{
     providerOrderId: string;
@@ -238,6 +239,26 @@ export function PaymentView({ item, userEmail, userName }: PaymentViewProps) {
     router.refresh();
   };
 
+  const verifySubscriptionWithServer = async (payload: {
+    razorpay_subscription_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }) => {
+    const verifyRes = await fetch("/api/subscriptions/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const verified = await verifyRes.json();
+    if (!verifyRes.ok) {
+      throw new Error(verified.error || "Subscription verification failed");
+    }
+    setSubscriptionPending(!verified.accessActive);
+    setSandboxChallenge(null);
+    setSuccess(true);
+    router.refresh();
+  };
+
   const handlePay = async () => {
     setLoading(true);
     setError(null);
@@ -258,7 +279,7 @@ export function PaymentView({ item, userEmail, userName }: PaymentViewProps) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to create order");
 
-      const checkout = data.checkout;
+      const checkout = data.checkout || data.subscriptionCheckout;
 
       // Sandbox Demo Checkout Boundary
       if (data.sandbox && checkout.sandboxCredentials) {
@@ -277,13 +298,10 @@ export function PaymentView({ item, userEmail, userName }: PaymentViewProps) {
         throw new Error("Razorpay SDK failed to load. Check your internet connection.");
       }
 
-      const razorpay = new window.Razorpay({
+      const options: Record<string, unknown> = {
         key: checkout.keyId,
-        amount: checkout.amountPaise,
-        currency: checkout.currency,
         name: process.env.NEXT_PUBLIC_BRAND_NAME || "Fi",
         description: checkout.description,
-        order_id: checkout.providerOrderId,
         prefill: {
           name: userName,
           email: userEmail,
@@ -294,11 +312,19 @@ export function PaymentView({ item, userEmail, userName }: PaymentViewProps) {
         theme: { color: "#6366f1" },
         handler: async (response: Record<string, string>) => {
           try {
-            await verifyWithServer({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
+            if (response.razorpay_subscription_id) {
+              await verifySubscriptionWithServer({
+                razorpay_subscription_id: response.razorpay_subscription_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              });
+            } else {
+              await verifyWithServer({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              });
+            }
           } catch (verifyErr: any) {
             setError(verifyErr.message);
             setLoading(false);
@@ -307,7 +333,17 @@ export function PaymentView({ item, userEmail, userName }: PaymentViewProps) {
         modal: {
           ondismiss: () => setLoading(false),
         },
-      });
+      };
+
+      if (checkout.subscriptionId) {
+        options.subscription_id = checkout.subscriptionId;
+      } else {
+        options.amount = checkout.amountPaise;
+        options.currency = checkout.currency;
+        options.order_id = checkout.providerOrderId;
+      }
+
+      const razorpay = new window.Razorpay(options);
 
       razorpay.open();
     } catch (err: any) {
@@ -376,10 +412,12 @@ export function PaymentView({ item, userEmail, userName }: PaymentViewProps) {
             </div>
           )}
           <h2 className="text-3xl font-bold font-display text-animate-gradient">
-            Payment Verified!
+            {subscriptionPending ? "Authorization Submitted" : "Payment Verified!"}
           </h2>
           <p className="text-slate-400 text-sm">
-            {item.type === "COURSE"
+            {subscriptionPending
+              ? "Razorpay is confirming the first subscription charge. Your plan access will activate when that payment is confirmed."
+              : item.type === "COURSE"
               ? "Your course access has been unlocked. Happy learning!"
               : "Your AI subscription is now active."}
           </p>
@@ -404,13 +442,15 @@ export function PaymentView({ item, userEmail, userName }: PaymentViewProps) {
             <Zap className="w-4 h-4 mr-2" />
             {item.type === "COURSE" ? "Start Learning" : "Go to My AI Plan"}
           </Button>
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => router.push("/dashboard/orders")}
-          >
-            View Order Receipt
-          </Button>
+          {!subscriptionPending && (
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => router.push("/dashboard/orders")}
+            >
+              View Order Receipt
+            </Button>
+          )}
         </div>
       </div>
     );

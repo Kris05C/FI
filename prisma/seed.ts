@@ -1,9 +1,15 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { assertLocalSeedDatabase } from "../src/lib/db/seed-safety";
 
 const prisma = new PrismaClient();
 
 async function main() {
+  assertLocalSeedDatabase({
+    nodeEnv: process.env.NODE_ENV,
+    databaseUrl: process.env.DATABASE_URL,
+  });
+
   console.log("🌱 Seeding database for FI platform...");
 
   // 1. Clean existing seed data
@@ -32,7 +38,7 @@ async function main() {
   // 2. Users: Admin, Content Manager, Learner
   const adminUser = await prisma.user.create({
     data: {
-      email: "chaurasiyakrishn05@gmail.com",
+      email: "admin@fi.local",
       name: "Krishna Chaurasiya",
       role: "ADMIN",
       passwordHash: defaultPasswordHash,
@@ -67,16 +73,15 @@ async function main() {
     {
       slug: "free",
       name: "Free Explorer",
-      description: "Get started with fundamental AI access and course community discussions.",
+      description: "Try Fi AI chat with a limited monthly usage allowance.",
       monthlyPricePaise: 0,
       yearlyPricePaise: 0,
       monthlyQuotaUnits: 100,
       popular: false,
       featuresJson: JSON.stringify([
-        "100 AI interaction tokens/mo",
-        "Community course forums access",
-        "Public code playground",
-        "Standard latency response",
+        "100 AI usage units per calendar month",
+        "Fi AI chat access",
+        "Access to free course previews",
       ]),
     },
     {
@@ -88,57 +93,47 @@ async function main() {
       monthlyQuotaUnits: 1000,
       popular: false,
       featuresJson: JSON.stringify([
-        "1,000 AI coding queries/mo",
-        "Interactive error debugging",
-        "Course exercise hints & checks",
-        "Email support (24-48h response)",
+        "1,000 AI usage units per calendar month",
+        "Fi AI chat access",
       ]),
     },
     {
       slug: "pro",
       name: "Pro Engineer",
-      description: "For professional developers and engineers building full-stack applications.",
+      description: "For developers who need a larger monthly AI usage allowance.",
       monthlyPricePaise: 249900, // ₹2,499.00
       yearlyPricePaise: 2499000, // ₹24,990.00
       monthlyQuotaUnits: 5000,
       popular: true,
       featuresJson: JSON.stringify([
-        "5,000 AI coding & architecture queries/mo",
-        "Full repository code review & security scans",
-        "All course companion agents",
-        "Priority latency & high availability",
-        "Priority support (<12h response)",
+        "5,000 AI usage units per calendar month",
+        "Fi AI chat access",
       ]),
     },
     {
       slug: "professional",
       name: "Professional Engineer",
-      description: "For senior engineers and tech leads needing high-volume AI assistance.",
+      description: "For frequent AI users who need a higher monthly usage allowance.",
       monthlyPricePaise: 399900, // ₹3,999.00
       yearlyPricePaise: 3999000, // ₹39,990.00
       monthlyQuotaUnits: 12000,
       popular: false,
       featuresJson: JSON.stringify([
-        "12,000 AI coding & architecture queries/mo",
-        "Advanced security & compliance scans",
-        "Dedicated onboarding engineer",
-        "Priority support (<4h response)",
+        "12,000 AI usage units per calendar month",
+        "Fi AI chat access",
       ]),
     },
     {
       slug: "team",
       name: "Team & Enterprise",
-      description: "Shared centralized billing and high-throughput quotas for engineering teams.",
+      description: "The highest individual AI usage allowance in this sample catalog.",
       monthlyPricePaise: 799900, // ₹7,999.00
       yearlyPricePaise: 7999000, // ₹79,990.00
       monthlyQuotaUnits: 25000,
       popular: false,
       featuresJson: JSON.stringify([
-        "25,000 shared team AI tokens/mo",
-        "Up to 10 seat access licenses",
-        "Centralized billing & invoices",
-        "Custom course learning paths",
-        "Dedicated onboarding & Slack channel",
+        "25,000 AI usage units per calendar month",
+        "Fi AI chat access",
       ]),
     },
   ];

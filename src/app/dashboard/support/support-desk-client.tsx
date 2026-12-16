@@ -58,13 +58,9 @@ const PRIORITY_VARIANT: Record<string, "danger" | "warning" | "neutral"> = {
 export function SupportDeskClient({
   user,
   initialTickets,
-  ceoEmail,
-  cfoEmail,
 }: {
   user: { name: string; email: string };
   initialTickets: TicketItem[];
-  ceoEmail: string;
-  cfoEmail: string;
 }) {
   const router = useRouter();
   const [tickets, setTickets] = useState<TicketItem[]>(initialTickets);
@@ -130,7 +126,7 @@ export function SupportDeskClient({
               Learner Support Desk
             </h1>
             <p className="text-sm text-slate-400 mt-1">
-              Submit queries or technical issues. Every ticket is dispatched directly to our CEO and CFO.
+              Submit a request and track its status from your account.
             </p>
           </div>
 
@@ -141,18 +137,14 @@ export function SupportDeskClient({
         </div>
       </ScrollReveal>
 
-      {/* Routing Banner */}
       <ScrollReveal delay={60}>
         <div className="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2.5 text-slate-300">
           <Mail className="w-4 h-4 text-indigo-400 shrink-0" />
           <span>
-            Active Executive Routing:{" "}
-            <strong className="text-white">CEO</strong> ({ceoEmail}) &amp;{" "}
-            <strong className="text-white">CFO</strong> ({cfoEmail})
+            Ticket updates are available here. Email notifications depend on configured support email delivery.
           </span>
         </div>
-        <Badge variant="success">24h SLA Active</Badge>
         </div>
       </ScrollReveal>
 
@@ -162,7 +154,7 @@ export function SupportDeskClient({
           <LifeBuoy className="w-12 h-12 text-slate-600 mx-auto" />
           <h3 className="text-lg font-bold font-display text-white">No support tickets yet</h3>
           <p className="text-sm text-slate-400 max-w-md mx-auto">
-            Have a question about billing, refunds, course content, or technical setup? Open a ticket and reach our CEO and CFO directly.
+            Have a question about billing, refunds, course content, or technical setup? Open a support ticket to get started.
           </p>
           <div className="pt-2">
             <Button size="sm" onClick={() => setModalOpen(true)}>
@@ -238,7 +230,7 @@ export function SupportDeskClient({
         isOpen={modalOpen}
         onClose={() => !submitting && setModalOpen(false)}
         title="Submit Query or Issue"
-        description={`Dispatched directly to CEO (${ceoEmail}) and CFO (${cfoEmail}).`}
+        description="Your request will be saved in the FI support desk."
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
@@ -262,7 +254,7 @@ export function SupportDeskClient({
                 <option value="BILLING">Billing, Invoices &amp; Plans</option>
                 <option value="REFUND">Refund Status / Eligibility</option>
                 <option value="TECHNICAL">Platform &amp; Technical Issue</option>
-                <option value="DIRECT_FOUNDER">Direct CEO / CFO Escalation</option>
+                <option value="GENERAL">General question</option>
               </select>
             </div>
 
@@ -334,7 +326,7 @@ export function SupportDeskClient({
             </Button>
             <Button type="submit" size="sm" loading={submitting}>
               <Send className="w-3.5 h-3.5 mr-1.5" />
-              Dispatch to CEO &amp; CFO
+              Submit ticket
             </Button>
           </div>
         </form>

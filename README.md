@@ -1,31 +1,38 @@
-# FI — Full-Stack Learning & AI Subscription Platform
+# FI — AI Learning & Technology Courses
 
-> **Founder & CEO**: Krishna Chaurasiya (`chaurasiyakrishn05@gmail.com` • `+91 7559315089`)
+> **Founder & CEO**: Krishna Chaurasiya<br>
 > **Brand**: FI
 
-FI is an enterprise-grade, responsive technology-learning and recurring AI-subscription platform built with Next.js 15, TypeScript, Tailwind CSS, Prisma ORM, and modular payment/AI gateways.
+FI is being developed to offer AI subscriptions and technology-learning courses
+for learners adapting to a changing technology landscape. Publish course
+materials, plan features, and business claims only after they have been reviewed
+and verified.
 
 ---
 
 ## Key Features
 
-- **🎓 Comprehensive Course Catalogue**: Topic, difficulty, and price filtering; modular curriculum viewer with interactive preview lessons.
-- **⚡ AI Subscriptions & Quota Metering**: Configurable Free, Starter, Pro, and Team tiers with server-side quota tracking and feature gating.
-- **💳 Financial Integrity & Paise Precision**: Monetary values strictly stored in integer paise (₹1 = 100 paise).
-- **🔄 Auditable Refund Lifecycle**: Separate subscription cancellation and refund state workflows (`requested` → `under_review` → `approved` → `processing` → `refunded` / `rejected`).
-- **🛡️ Server-Protected RBAC**: Role-based routing and API guards for `LEARNER`, `CONTENT_MANAGER`, and `ADMIN`.
-- **📊 Real-time Admin Console**: Course curriculum editor, refund approval desk, aggregate financial reconciliation, and tamper-resistant audit logs.
+- Course catalog, lesson access, learner progress, and course administration.
+- AI provider adapters with server-side subscription quota tracking.
+- INR billing stored in integer paise and a Razorpay payment integration.
+- Refund request and review workflows, support tickets, and role-based access.
+
+The current implementation uses INR/paise and Razorpay. Global payment,
+currency, tax, legal, localization, and data-residency support must be validated
+before advertising worldwide availability. AI provider spend budgets are not
+enforced by the `AI_MONTHLY_COST_BUDGET_INR` setting.
 
 ---
 
 ## Documentation Links
 
-- [Architecture Overview](file:///C:/Projects/FI/docs/architecture.md)
-- [Environment Setup Guide](file:///C:/Projects/FI/docs/environment-setup.md)
-- [Payments & Webhooks Guide](file:///C:/Projects/FI/docs/payments-and-webhooks.md)
-- [Refund Policy Configuration](file:///C:/Projects/FI/docs/refund-policy-configuration.md)
-- [Admin Guide](file:///C:/Projects/FI/docs/admin-guide.md)
-- [Deployment & Go-Live Checklist](file:///C:/Projects/FI/docs/deployment.md)
+- [Architecture Overview](./docs/architecture.md)
+- [Environment Setup Guide](./docs/environment-setup.md)
+- [Payments & Webhooks Guide](./docs/payments-and-webhooks.md)
+- [Refund Policy Configuration](./docs/refund-policy-configuration.md)
+- [Admin Guide](./docs/admin-guide.md)
+- [Deployment & Go-Live Checklist](./docs/deployment.md)
+- [Beginner Go-Live Checklist](./PRODUCTION_GO_LIVE_CHECKLIST.txt)
 
 ---
 
@@ -36,15 +43,18 @@ FI is an enterprise-grade, responsive technology-learning and recurring AI-subsc
    npm install
    ```
 2. **Setup environment**:
-   ```bash
-   cp .env.example .env
-   ```
+   On PowerShell, run `Copy-Item .env.example .env`, then configure a local
+   PostgreSQL database and a local-only `AUTH_SECRET`. Never put production
+   credentials in the repository.
 3. **Database migrations & seed**:
    ```bash
-   npx prisma db push
-   npm run db:seed
+   npm.cmd run db:migrate:dev
+   npm.cmd run db:seed
    ```
+   The seed scripts contain synthetic development data and are blocked for
+   production or remote databases. Never run either seed command against a
+   hosted database.
 4. **Start development server**:
    ```bash
-   npm run dev
+   npm.cmd run dev
    ```

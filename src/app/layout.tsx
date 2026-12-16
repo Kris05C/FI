@@ -4,6 +4,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { getSessionUser } from "@/lib/auth/session";
+import { BRAND_CONFIG } from "@/config/brand";
 import { CinematicBackdrop, ScrollProgressBar } from "@/components/ui/motion";
 
 const inter = Inter({
@@ -24,7 +25,7 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://fi.dev";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
     template: "%s | Fi",
   },
   description:
-    "Production-focused technology courses and recurring AI-tool subscriptions founded by Krishna Chaurasiya. Learn modern full-stack development, cloud architecture, and autonomous AI systems.",
+    "AI subscriptions and technology courses for learners adapting to a changing technology landscape.",
   keywords: [
     "full-stack development",
     "AI subscription",
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
     "online learning",
     "engineering courses",
     "Fi platform",
-    "Krishna Chaurasiya",
+    BRAND_CONFIG.founderName,
   ],
   authors: [{ name: "Krishna Chaurasiya", url: `${APP_URL}/about` }],
   creator: "Krishna Chaurasiya",
@@ -59,9 +60,9 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: APP_URL,
     siteName: "Fi",
-    title: "Fi – Full-Stack Learning & AI Subscription Platform",
+    title: "Fi – AI Learning & Technology Courses",
     description:
-      "Production-grade technology courses and AI-powered subscriptions for developers, students, and engineering teams.",
+      "AI subscriptions and technology courses for learners adapting to a changing technology landscape.",
     images: [
       {
         url: `${APP_URL}/og-image.png`,
@@ -73,9 +74,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Fi – Full-Stack Learning & AI Subscription Platform",
+    title: "Fi – AI Learning & Technology Courses",
     description:
-      "Production-grade technology courses and AI-powered subscriptions for developers, students, and engineering teams.",
+      "AI subscriptions and technology courses for learners adapting to a changing technology landscape.",
     images: [`${APP_URL}/og-image.png`],
     creator: "@fi_platform",
   },
@@ -118,18 +119,21 @@ export default async function RootLayout({
               url: APP_URL,
               logo: `${APP_URL}/logo.png`,
               description:
-                "Production-grade technology courses and AI-powered subscriptions for developers, students, and engineering teams.",
+                "AI subscriptions and technology courses for learners adapting to a changing technology landscape.",
               founder: {
                 "@type": "Person",
-                name: "Krishna Chaurasiya",
-                email: "chaurasiyakrishn05@gmail.com",
+                name: BRAND_CONFIG.founderName,
                 jobTitle: "CEO & Founder",
               },
-              contactPoint: {
-                "@type": "ContactPoint",
-                email: "chaurasiyakrishn05@gmail.com",
-                contactType: "customer support",
-              },
+              ...(BRAND_CONFIG.supportEmail
+                ? {
+                    contactPoint: {
+                      "@type": "ContactPoint",
+                      email: BRAND_CONFIG.supportEmail,
+                      contactType: "customer support",
+                    },
+                  }
+                : {}),
             }),
           }}
         />

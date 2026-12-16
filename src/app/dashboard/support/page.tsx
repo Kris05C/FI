@@ -1,7 +1,6 @@
 import React from "react";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
-import { BRAND_CONFIG } from "@/config/brand";
 import { SupportDeskClient } from "./support-desk-client";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +25,6 @@ export default async function DashboardSupportPage() {
         updatedAt: t.updatedAt.toISOString(),
         resolvedAt: t.resolvedAt ? t.resolvedAt.toISOString() : null,
       }))}
-      ceoEmail={BRAND_CONFIG.founderEmail}
-      cfoEmail={BRAND_CONFIG.cfoEmail}
     />
   );
 }

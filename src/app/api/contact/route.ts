@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { sendSupportTicketEmails } from "@/lib/email/mailer";
-import { BRAND_CONFIG } from "@/config/brand";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
 const VALID_CATEGORIES = [
@@ -10,7 +9,7 @@ const VALID_CATEGORIES = [
   "REFUND",
   "COURSE_CONTENT",
   "TECHNICAL",
-  "DIRECT_FOUNDER",
+  "GENERAL",
 ];
 const VALID_PRIORITIES = ["LOW", "MEDIUM", "HIGH"];
 
@@ -118,7 +117,7 @@ export async function POST(req: NextRequest) {
         data: {
           userId: user.id,
           title: "Support Ticket Created",
-          message: `Ticket ${publicTicketId} ("${ticket.subject}") has been routed to CEO & CFO. Track updates in your Support Desk.`,
+          message: `Ticket ${publicTicketId} ("${ticket.subject}") has been received. Track updates in your Support Desk.`,
           type: "SYSTEM",
           linkUrl: "/dashboard/support",
         },
@@ -144,7 +143,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 4. Dispatch Email Notifications to CEO + CFO (edeathshree27@gmail.com) + Customer
+    // 4. Dispatch support-desk and customer email notifications.
     let emailDispatched = false;
     try {
       const dispatch = await sendSupportTicketEmails({
@@ -166,10 +165,6 @@ export async function POST(req: NextRequest) {
       success: true,
       publicTicketId: ticket.publicTicketId,
       ticket,
-      routedTo: [
-        { role: "CEO", email: BRAND_CONFIG.founderEmail },
-        { role: "CFO", email: BRAND_CONFIG.cfoEmail },
-      ],
       emailDispatched,
     });
   } catch (error) {

@@ -14,13 +14,7 @@ export interface EmailResult {
   error?: string;
 }
 
-const FOUNDER_EMAIL = process.env.NEXT_PUBLIC_FOUNDER_EMAIL || "chaurasiyakrishn05@gmail.com";
-const FOUNDER_NAME = process.env.NEXT_PUBLIC_FOUNDER_NAME || "Krishna Chaurasiya";
-const FOUNDER_PHONE = process.env.NEXT_PUBLIC_FOUNDER_PHONE || "+91 7559315089";
-
-/** CFO receives all support desk queries, issues, and refund escalations alongside CEO */
-const CFO_EMAIL = process.env.CFO_EMAIL || "edeathshree27@gmail.com";
-const CFO_NAME = process.env.CFO_NAME || "Shree";
+const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL?.trim() || "";
 
 function escapeHtml(value: string): string {
   return value
@@ -29,15 +23,6 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-function getExecutiveRecipients(): string[] {
-  const unique = new Set(
-    [FOUNDER_EMAIL, CFO_EMAIL]
-      .map((addr) => addr.trim())
-      .filter(Boolean)
-  );
-  return Array.from(unique);
 }
 
 function getTransporter() {
@@ -62,7 +47,7 @@ export function isSmtpConfigured(): boolean {
 }
 
 export async function sendEmail(options: SendEmailOptions): Promise<EmailResult> {
-  const from = process.env.SMTP_FROM || `Fi Platform <${FOUNDER_EMAIL}>`;
+  const from = process.env.SMTP_FROM || `Fi Support <${process.env.SMTP_USER || "support@localhost"}>`;
   const transporter = getTransporter();
   const toStr = Array.isArray(options.to) ? options.to.join(", ") : options.to;
 
@@ -152,7 +137,7 @@ function buildAdminTicketHtml({
 }
 
 /**
- * Dispatches support desk notification to BOTH CEO & CFO and an acknowledgment to customer.
+ * Dispatches a support desk notification and an acknowledgment to the customer.
  */
 export async function sendSupportTicketEmails({
   ticketId,
@@ -174,25 +159,25 @@ export async function sendSupportTicketEmails({
   message: string;
 }): Promise<{ executiveResult: EmailResult; customerResult: EmailResult }> {
   const phoneDisplay = phone || "Not provided";
-  const executiveRecipients = getExecutiveRecipients();
-
-  const executiveResult = await sendEmail({
-    to: executiveRecipients,
-    replyTo: email,
-    subject: `[Fi Support ${ticketId}] [${priority}] ${subject} — ${name}`,
-    html: buildAdminTicketHtml({
-      ticketId,
-      name,
-      email,
-      phone: phoneDisplay,
-      category,
-      priority,
-      subject,
-      message,
-      recipientLabel: `CEO (${FOUNDER_NAME}) & CFO (${CFO_NAME})`,
-    }),
-    text: `New Ticket: ${ticketId}\nPriority: ${priority}\nFrom: ${name} (${email})\nPhone: ${phoneDisplay}\nCategory: ${category}\nSubject: ${subject}\n\n${message}`,
-  });
+  const executiveResult = SUPPORT_EMAIL
+    ? await sendEmail({
+        to: SUPPORT_EMAIL,
+        replyTo: email,
+        subject: `[Fi Support ${ticketId}] [${priority}] ${subject} — ${name}`,
+        html: buildAdminTicketHtml({
+          ticketId,
+          name,
+          email,
+          phone: phoneDisplay,
+          category,
+          priority,
+          subject,
+          message,
+          recipientLabel: "FI Support",
+        }),
+        text: `New Ticket: ${ticketId}\nPriority: ${priority}\nFrom: ${name} (${email})\nPhone: ${phoneDisplay}\nCategory: ${category}\nSubject: ${subject}\n\n${message}`,
+      })
+    : { success: false, error: "SUPPORT_EMAIL is not configured" };
 
   const customerResult = await sendEmail({
     to: email,
@@ -207,8 +192,7 @@ export async function sendSupportTicketEmails({
   <p style="font-size:14px;color:#cbd5e1;line-height:1.65;">
     Hello <strong>${escapeHtml(name)}</strong>,<br/><br/>
     Your support ticket <strong style="color:#818cf8;">${escapeHtml(ticketId)}</strong> has been logged and routed to our
-    <strong>CEO (${escapeHtml(FOUNDER_NAME)})</strong> and <strong>CFO (${escapeHtml(CFO_NAME)})</strong>.
-    You can expect a response within <strong>24 business hours</strong>.
+    our support team. You can follow up by replying to this email or signing in to view your ticket.
   </p>
 
   <div style="background:#020617;padding:16px;border-radius:10px;border:1px solid #1e293b;margin:16px 0;font-size:13px;">
@@ -218,18 +202,10 @@ export async function sendSupportTicketEmails({
     <p style="margin:0;color:#94a3b8;"><strong>Status:</strong> <span style="color:#34d399;font-weight:600;">OPEN — Under Review</span></p>
   </div>
 
-  <p style="font-size:13px;color:#94a3b8;line-height:1.6;">
-    Direct Escalation Contacts:<br/>
-    CEO (${escapeHtml(FOUNDER_NAME)}): <strong style="color:#34d399;">${escapeHtml(FOUNDER_PHONE)}</strong> ·
-    <a href="mailto:${escapeHtml(FOUNDER_EMAIL)}" style="color:#818cf8;">${escapeHtml(FOUNDER_EMAIL)}</a><br/>
-    CFO (${escapeHtml(CFO_NAME)}):
-    <a href="mailto:${escapeHtml(CFO_EMAIL)}" style="color:#a78bfa;">${escapeHtml(CFO_EMAIL)}</a>
-  </p>
-
   <hr style="border:0;border-top:1px solid #1e293b;margin:22px 0;"/>
-  <p style="font-size:11px;color:#64748b;margin:0;">Fi • Full-Stack Learning &amp; AI Subscription Platform • ${escapeHtml(FOUNDER_NAME)}, Founder &amp; CEO</p>
+  <p style="font-size:11px;color:#64748b;margin:0;">Fi Support</p>
 </div>`,
-    text: `Hello ${name},\n\nYour ticket ${ticketId} (${priority}) has been received. CEO (${FOUNDER_EMAIL}) and CFO (${CFO_EMAIL}) have both been notified.\n\nUrgent: ${FOUNDER_PHONE} | ${FOUNDER_EMAIL} | ${CFO_EMAIL}\n\nFi Support`,
+    text: `Hello ${name},\n\nYour ticket ${ticketId} (${priority}) has been received. Our support team will review it. You can follow up by replying to this email or signing in to view your ticket.\n\nFi Support`,
   });
 
   return { executiveResult, customerResult };
@@ -268,7 +244,7 @@ export async function sendTicketStatusUpdateEmail({
       <span style="color:${statusColor};font-weight:700;"> ${escapeHtml(newStatus)}</span></p>
     ${adminNote ? `<p style="margin:0;font-size:13px;color:#e2e8f0;white-space:pre-wrap;line-height:1.6;"><strong>Note from Fi team:</strong><br/>${escapeHtml(adminNote)}</p>` : ""}
   </div>
-  <p style="font-size:12px;color:#64748b;">Questions? Reply to this email or contact CEO (<a href="mailto:${escapeHtml(FOUNDER_EMAIL)}" style="color:#818cf8;">${escapeHtml(FOUNDER_EMAIL)}</a>) or CFO (<a href="mailto:${escapeHtml(CFO_EMAIL)}" style="color:#a78bfa;">${escapeHtml(CFO_EMAIL)}</a>).</p>
+  <p style="font-size:12px;color:#64748b;">Questions? Reply to this email or submit a follow-up through the FI Support Desk.</p>
   <hr style="border:0;border-top:1px solid #1e293b;margin:22px 0;"/>
   <p style="font-size:11px;color:#64748b;margin:0;">Fi • Full-Stack Learning &amp; AI Subscription Platform</p>
 </div>`,
@@ -277,7 +253,7 @@ export async function sendTicketStatusUpdateEmail({
 }
 
 /**
- * Alerts CEO & CFO when a customer submits a refund request to the desk.
+ * Sends a private refund alert to the configured support mailbox.
  */
 export async function sendRefundRequestAlertEmail({
   refundId,
@@ -296,15 +272,18 @@ export async function sendRefundRequestAlertEmail({
   reason: string;
   details?: string;
 }): Promise<EmailResult> {
-  const executiveRecipients = getExecutiveRecipients();
+  if (!SUPPORT_EMAIL) {
+    return { success: false, error: "SUPPORT_EMAIL is not configured" };
+  }
+
   return sendEmail({
-    to: executiveRecipients,
+    to: SUPPORT_EMAIL,
     replyTo: customerEmail,
     subject: `[Fi Refund Desk ${refundId}] ${amountFormatted} — ${customerName}`,
     html: `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:auto;padding:28px;background:#0b0f19;color:#f8fafc;border-radius:14px;border:1px solid #1e293b;">
   <h2 style="color:#fff;margin-top:0;font-size:18px;">New Refund Request Submitted</h2>
-  <p style="font-size:13px;color:#94a3b8;">Routed to CEO (${escapeHtml(FOUNDER_NAME)}) &amp; CFO (${escapeHtml(CFO_NAME)}) for financial review.</p>
+  <p style="font-size:13px;color:#94a3b8;">Review this request in the FI admin console.</p>
   <div style="background:#020617;padding:16px;border-radius:10px;border:1px solid #1e293b;margin:16px 0;font-size:13px;">
     <p style="margin:0 0 6px;color:#94a3b8;"><strong>Refund ID:</strong> <span style="color:#818cf8;font-family:monospace;">${escapeHtml(refundId)}</span></p>
     <p style="margin:0 0 6px;color:#94a3b8;"><strong>Order ID:</strong> <span style="color:#e2e8f0;font-family:monospace;">${escapeHtml(orderId)}</span></p>

@@ -24,15 +24,17 @@
    Copy-Item .env.example .env
    ```
 
-3. **Initialize the Database & Seed Demo Data**:
+3. **Configure PostgreSQL & Seed Development Data**:
+   Set `DATABASE_URL` and `DIRECT_URL` for your PostgreSQL database in `.env`.
+   The production schema uses PostgreSQL; SQLite is no longer supported.
    ```bash
-   npx prisma db push
+   npm run db:migrate:dev
    npm run db:seed
    ```
-   This initializes `dev.db` with the platform's seed courses, subscriptions, orders, and accounts:
-   - **Admin Account**: `chaurasiyakrishn05@gmail.com` / `Password123!` (Founder: Krishna Chaurasiya)
-   - **Learner Account**: `learner@fi.local` / `Password123!`
-   - **Content Manager**: `curriculum@fi.local` / `Password123!`
+   The seed scripts create sample accounts, plans, courses, and demo orders. They
+   are restricted to local databases and must never be run against staging or
+   production. Sample credentials are for local development only; create a
+   unique account and password for each real environment.
 
 4. **Launch the Development Server**:
    ```bash
@@ -47,13 +49,15 @@
 | `NEXT_PUBLIC_APP_URL` | Base application URL | `http://localhost:3000` |
 | `NEXT_PUBLIC_BRAND_NAME` | Platform brand name | `FI` |
 | `NEXT_PUBLIC_FOUNDER_NAME` | Founder name | `Krishna Chaurasiya` |
-| `NEXT_PUBLIC_FOUNDER_EMAIL` | Contact email | `chaurasiyakrishn05@gmail.com` |
-| `NEXT_PUBLIC_FOUNDER_PHONE` | Founder phone/contact | `+91 7559315089` |
-| `DATABASE_URL` | Relational database connection string | `file:./dev.db` (or PostgreSQL URL) |
+| `SUPPORT_EMAIL` | Dedicated business mailbox for support notifications and optional public display | Configure before launch |
+| `DATABASE_URL` | PostgreSQL pooled URL used by the app | See local example in `.env.example`; use provider URL in hosting |
+| `DIRECT_URL` | PostgreSQL direct URL used for migrations | See local example in `.env.example`; use provider URL in hosting |
 | `AUTH_SECRET` | Session secret for signing cookies | 32+ byte string |
-| `PAYMENT_PROVIDER` | Active adapter (`RAZORPAY` / `PHONEPe`) | `RAZORPAY` |
+| `PAYMENT_PROVIDER` | Active adapter (`RAZORPAY` / `DEMO_SANDBOX` for local only) | `RAZORPAY` |
 | `RAZORPAY_KEY_ID` | Merchant Key ID | `rzp_live_...` |
 | `RAZORPAY_KEY_SECRET` | Merchant secret | `rzp_secret_...` |
 | `RAZORPAY_WEBHOOK_SECRET` | Webhook verification secret | `secret_...` |
 | `AI_PROVIDER` | Active AI adapter (`GEMINI` / `OPENAI`) | `GEMINI` |
 | `AI_API_KEY` | Provider API key (server-side only) | Key string |
+| `SMTP_USER` | Authenticated sender mailbox | Your business mailbox |
+| `SMTP_PASS` | SMTP credential (server-side only) | Secret |

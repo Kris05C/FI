@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 
+const AI_PROVIDER_TIMEOUT_MS = 15_000;
+
 export interface AICompletionRequest {
   userId: string;
   service: string; // e.g. "CODE_REVIEW" | "TUTOR_CHAT"
@@ -28,22 +30,26 @@ export async function processAICall(
     where: {
       userId,
       status: "ACTIVE",
+      currentPeriodStart: { lte: new Date() },
+      currentPeriodEnd: { gt: new Date() },
     },
-    include: {
-      plan: true,
-      usageRecords: true,
+    select: {
+      id: true,
+      plan: { select: { monthlyQuotaUnits: true } },
     },
   });
 
   const quotaLimit = sub ? sub.plan.monthlyQuotaUnits : 100;
-  const currentUnitsUsed = sub
-    ? sub.usageRecords.reduce((acc, r) => acc + r.unitsConsumed, 0)
-    : await prisma.usageRecord
-        .aggregate({
-          where: { userId, subscriptionId: null },
-          _sum: { unitsConsumed: true },
-        })
-        .then((res) => res._sum.unitsConsumed || 0);
+  const quotaPeriodStart = new Date();
+  quotaPeriodStart.setUTCDate(1);
+  quotaPeriodStart.setUTCHours(0, 0, 0, 0);
+  const usage = await prisma.usageRecord.aggregate({
+    where: sub
+      ? { subscriptionId: sub.id, timestamp: { gte: quotaPeriodStart } }
+      : { userId, subscriptionId: null, timestamp: { gte: quotaPeriodStart } },
+    _sum: { unitsConsumed: true },
+  });
+  const currentUnitsUsed = usage._sum.unitsConsumed ?? 0;
 
   if (currentUnitsUsed >= quotaLimit) {
     return {
@@ -54,9 +60,18 @@ export async function processAICall(
   }
 
   // 2. Perform protected server-side invocation
-  const aiProvider = (process.env.AI_PROVIDER || "MOCK").toUpperCase();
+  const isProduction = process.env.NODE_ENV === "production";
+  const aiProvider = (process.env.AI_PROVIDER || (isProduction ? "" : "MOCK")).toUpperCase();
   const apiKey = process.env.AI_API_KEY || "";
   let generatedResponse = "";
+
+  if (isProduction && (!["GEMINI", "OPENAI"].includes(aiProvider) || !apiKey)) {
+    return {
+      success: false,
+      error: "A live AI provider and API key must be configured.",
+      quotaRemaining: quotaLimit - currentUnitsUsed,
+    };
+  }
 
   if (aiProvider === "GEMINI" && apiKey) {
     try {
@@ -65,6 +80,7 @@ export async function processAICall(
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(AI_PROVIDER_TIMEOUT_MS),
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
           }),
@@ -96,13 +112,14 @@ export async function processAICall(
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
+        signal: AbortSignal.timeout(AI_PROVIDER_TIMEOUT_MS),
         body: JSON.stringify({
           model: "gpt-4o-mini",
           messages: [
             {
               role: "system",
               content:
-                "You are Fi Code Companion, a concise senior full-stack and security engineer.",
+                "You are Fi's AI assistant. Give concise, careful answers about software engineering and technology learning. State uncertainty and do not claim to have executed or verified code.",
             },
             { role: "user", content: prompt },
           ],
@@ -126,7 +143,7 @@ export async function processAICall(
         quotaRemaining: quotaLimit - currentUnitsUsed,
       };
     }
-  } else if (aiProvider === "MOCK" || !apiKey) {
+  } else if (!isProduction && (aiProvider === "MOCK" || !apiKey)) {
     generatedResponse = [
       `[Fi AI Companion — Preview Mode (${service})]`,
       `Query analyzed: "${prompt.trim().slice(0, 140)}${prompt.trim().length > 140 ? "…" : ""}"`,

@@ -41,7 +41,7 @@ export default function RefundPolicyPage() {
           <section className="space-y-3">
             <h2 className="text-xl font-bold font-display text-white">1. Core Principles of Financial Integrity</h2>
             <p>
-              At <strong>FI</strong> (founded by Krishna Chaurasiya, contact: <code>chaurasiyakrishn05@gmail.com</code> / <code>+91 7559315089</code>), we believe in transparent, honest, and auditable financial operations. All fees, taxes, and prices are accounted for in integer paise. We distinguish strictly between <strong>Subscription Cancellation</strong> (which prevents future billing renewals) and <strong>Payment Refunds</strong> (which reverse captured funds).
+              At <strong>FI</strong>, INR amounts are represented in paise in financial calculations. The final policy must identify the legal operator and clearly distinguish <strong>Subscription Cancellation</strong> from <strong>Payment Refunds</strong> under the applicable consumer rules.
             </p>
           </section>
 
@@ -67,7 +67,7 @@ export default function RefundPolicyPage() {
                 <strong>Cancellation:</strong> Stops all subsequent renewals immediately. Your active quota and access remain completely valid through the conclusion of the currently paid billing period.
               </li>
               <li>
-                <strong>Subscription Refunds:</strong> Subject to a 48-hour grace window from initial signup, provided fewer than 10% of monthly AI interaction quota units have been consumed.
+                <strong>Subscription Refunds:</strong> Eligibility and processing terms must be finalized for the launch market before paid subscriptions are offered. Cancellation alone does not issue a refund.
               </li>
             </ul>
           </section>

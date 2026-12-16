@@ -1,26 +1,18 @@
 import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Mail, Phone, MessageSquare, ShieldCheck, Terminal, Users, Sparkles } from "lucide-react";
+import { ShieldCheck, Terminal, Users, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BRAND_CONFIG } from "@/config/brand";
 import { ScrollReveal, Tilt3DCard, Ambient3DCanvas } from "@/components/ui/motion";
 
 export const metadata: Metadata = {
   title: "About Fi & Leadership",
-  description:
-    "Learn about Fi's mission, engineering philosophy, and leadership team — Krishna Chaurasiya (CEO & Founder) and Shree (CFO).",
+  description: "Learn about FI's mission to combine AI subscriptions with practical technology learning.",
 };
 
 export default function AboutPage() {
-  const {
-    founderName,
-    founderEmail,
-    founderPhone,
-    founderPhoneRaw,
-    cfoName,
-    cfoEmail,
-  } = BRAND_CONFIG;
+  const { founderName } = BRAND_CONFIG;
 
   return (
     <div className="relative overflow-hidden">
@@ -40,7 +32,7 @@ export default function AboutPage() {
               Engineered for <span className="text-animate-gradient">Rigorous Production</span> Learning
             </h1>
             <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
-              Fi was established with a single mission: bridge the gap between superficial tutorial code and real-world, enterprise-ready full-stack systems and autonomous AI tooling.
+              FI is building AI subscriptions and technology courses for learners navigating a changing technology landscape. Our goal is to help people keep learning as tools, practices, and industries evolve.
             </p>
           </div>
         </ScrollReveal>
@@ -58,68 +50,17 @@ export default function AboutPage() {
                   <div className="text-xs uppercase font-semibold text-indigo-400 tracking-wider">
                     Founder &amp; Chief Executive Officer
                   </div>
-                  <div className="mt-3 space-y-1.5 text-xs">
-                    <div>
-                      <a
-                        href={`mailto:${founderEmail}`}
-                        className="inline-flex items-center text-slate-300 hover:text-white transition-colors break-all"
-                      >
-                        <Mail className="w-3.5 h-3.5 mr-1.5 text-indigo-400 shrink-0" />
-                        {founderEmail}
-                      </a>
-                    </div>
-                    <div className="flex items-center justify-center md:justify-start space-x-2 pt-1">
-                      <a
-                        href={`tel:+91${founderPhoneRaw}`}
-                        className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 text-xs font-medium transition-colors"
-                      >
-                        <Phone className="w-3 h-3 mr-1 shrink-0" />
-                        {founderPhone}
-                      </a>
-                      <a
-                        href={`https://wa.me/91${founderPhoneRaw}?text=Hello%20Krishna%20Chaurasiya`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition-colors"
-                      >
-                        <MessageSquare className="w-3 h-3 mr-1 shrink-0" />
-                        WhatsApp
-                      </a>
-                    </div>
-                  </div>
                 </div>
 
                 <div className="md:col-span-2 space-y-4 text-sm text-slate-300 leading-relaxed">
-                  <h3 className="text-lg font-bold font-display text-white">Founder&apos;s Note</h3>
+                  <h3 className="text-lg font-bold font-display text-white">Our Mission</h3>
                   <p>
-                    &quot;Most online courses teach toy applications that fall apart the moment you encounter real network latency, payment reconciliation disputes, or high-throughput concurrency. At Fi, every curriculum is built upon actual production architectures: strict TypeScript linting, server-side permission gating, integer-paise financial precision, and observable background agent sidecars.&quot;
+                    Technology changes quickly. FI aims to pair AI-assisted learning with practical courses that explain concepts, build skills, and help learners apply what they study.
                   </p>
                   <p>
-                    &quot;We maintain complete financial integrity: clear refund timelines, masked payment references, and an auditable lifecycle. If you ever have a question or need direct guidance, reach out directly at <strong className="text-emerald-400">{founderPhone}</strong> or submit a ticket to our CEO &amp; CFO desk.&quot;
+                    Course topics, prerequisites, project work, and update dates should be clearly stated on each course page. We do not promise employment outcomes or claim a course is current unless its materials have been reviewed.
                   </p>
                 </div>
-              </div>
-
-              {/* CFO Row */}
-              <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-violet-600/20 border border-violet-500/30 flex items-center justify-center font-bold font-display text-violet-300 shrink-0">
-                    CF
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold font-display text-white">{cfoName}</div>
-                    <div className="text-xs text-violet-400 font-medium">
-                      Chief Financial Officer — Billing, Refunds &amp; Governance
-                    </div>
-                  </div>
-                </div>
-                <a
-                  href={`mailto:${cfoEmail}`}
-                  className="inline-flex items-center text-xs text-violet-300 hover:text-violet-200 bg-slate-950/90 border border-slate-800 px-3.5 py-2 rounded-xl transition-colors break-all"
-                >
-                  <Mail className="w-3.5 h-3.5 mr-1.5 text-violet-400 shrink-0" />
-                  {cfoEmail}
-                </a>
               </div>
             </div>
           </Tilt3DCard>
@@ -133,21 +74,21 @@ export default function AboutPage() {
               color: "text-indigo-400",
               bg: "bg-indigo-500/10 border-indigo-500/25",
               title: "Production-Minded",
-              desc: "Production-oriented learning. We teach strict typing, database indexes, Docker multi-stage builds, and server-side RBAC authorization.",
+              desc: "Our goal is to teach practical technology concepts with clear prerequisites, hands-on work, and course materials reviewed as tools evolve.",
             },
             {
               icon: ShieldCheck,
               color: "text-emerald-400",
               bg: "bg-emerald-500/10 border-emerald-500/25",
               title: "Financial Integrity",
-              desc: "All prices and taxes are calculated in integer paise. Transparent 14-day refund policy with real-time tracking from request to settlement.",
+              desc: "INR amounts use integer paise in financial calculations. Refund eligibility and timing are governed by the published policy and applicable law.",
             },
             {
               icon: Users,
               color: "text-amber-400",
               bg: "bg-amber-500/10 border-amber-500/25",
               title: "Accessible to All",
-              desc: "Mobile-first responsive design conforming strictly to WCAG 2.2 AA accessibility, visible focus states, and reduced motion modes.",
+              desc: "The interface is designed for different screen sizes. Accessibility conformance should be checked against the supported standards before launch.",
             },
           ].map((p, idx) => (
             <ScrollReveal key={p.title} delay={idx * 100} direction="cinema">
@@ -178,7 +119,7 @@ export default function AboutPage() {
               </Link>
               <Link href="/contact">
                 <Button variant="outline" size="lg">
-                  Contact Founder &amp; Support
+                  Contact Support
                 </Button>
               </Link>
             </div>

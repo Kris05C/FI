@@ -19,7 +19,6 @@ import { Architecture3DShowcase } from "@/components/ui/architecture-3d-showcase
 import {
   ScrollReveal,
   Tilt3DCard,
-  AnimatedCounter,
   FAQAccordion,
 } from "@/components/ui/motion";
 import {
@@ -29,11 +28,8 @@ import {
   Cpu,
   Terminal,
   Clock,
-  Users,
   Zap,
-  BookOpen,
   TrendingUp,
-  Star,
   Globe,
   Lock,
   Code2,
@@ -42,40 +38,33 @@ import {
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Fi – Master Full-Stack Engineering & AI",
+  title: "Fi – AI Learning & Technology Courses",
   description:
-    "Production-grade technology courses and AI-powered subscriptions for developers and engineering teams. Founded by Krishna Chaurasiya.",
+    "AI subscriptions and technology courses for learners adapting to a changing technology landscape.",
 };
-
-const stats = [
-  { label: "Active Learners", value: 2400, suffix: "+", icon: Users },
-  { label: "Hours of Content", value: 380, suffix: "+", icon: Clock },
-  { label: "Courses Published", value: 24, suffix: "+", icon: BookOpen },
-  { label: "Satisfaction Rate", value: 98, suffix: "%", icon: Star },
-];
 
 const featureCards = [
   {
     icon: Terminal,
-    title: "Production-Grade Curriculum",
+    title: "Technology Courses",
     description:
-      "Every course is built around real enterprise architectures, not toy demos. Learn what actually ships.",
+      "Explore the course topics and details currently available before deciding what to study.",
     color: "text-indigo-400",
     bg: "bg-indigo-500/10 border-indigo-500/25",
   },
   {
     icon: Cpu,
-    title: "AI-Powered Subscriptions",
+    title: "AI Subscriptions",
     description:
-      "Monthly AI tool access that evolves with your skills — from code review to architecture guidance.",
+      "Review the current plans, quotas, and included AI features before subscribing.",
     color: "text-purple-400",
     bg: "bg-purple-500/10 border-purple-500/25",
   },
   {
     icon: ShieldCheck,
-    title: "14-Day Transparent Refund",
+    title: "Clear Plan Information",
     description:
-      "Risk-free learning with a clear, auditable refund lifecycle and paise-precision billing.",
+      "Review the applicable terms and refund policy before making a purchase.",
     color: "text-emerald-400",
     bg: "bg-emerald-500/10 border-emerald-500/25",
   },
@@ -83,56 +72,32 @@ const featureCards = [
     icon: TrendingUp,
     title: "Track Your Progress",
     description:
-      "Detailed analytics on lesson completion, time spent, and skill milestones — synced across devices.",
+      "Track lesson progress in your learner account and continue learning across sessions.",
     color: "text-amber-400",
     bg: "bg-amber-500/10 border-amber-500/25",
   },
   {
     icon: Globe,
-    title: "Built for Indian Engineers",
+    title: "Regional Availability",
     description:
-      "INR pricing, UPI payments, GST-compliant receipts, and content tailored for modern builders.",
+      "Pricing and payment methods depend on the countries and currencies currently supported.",
     color: "text-sky-400",
     bg: "bg-sky-500/10 border-sky-500/25",
   },
   {
     icon: Code2,
-    title: "TypeScript & Modern Stack",
+    title: "Changing Technology",
     description:
-      "Every project uses TypeScript, React 19, Next.js 15, Prisma, and cloud-native patterns.",
+      "FI's goal is to keep learning materials relevant as tools and engineering practices change.",
     color: "text-rose-400",
     bg: "bg-rose-500/10 border-rose-500/25",
-  },
-];
-
-const testimonials = [
-  {
-    text: "Fi's curriculum is unlike anything else. The code is production-ready out of the box, with explicit policies and clean architecture throughout.",
-    author: "Meera K.",
-    role: "Engineering Lead",
-    initials: "MK",
-    color: "bg-emerald-600/30 text-emerald-300 border border-emerald-500/30",
-  },
-  {
-    text: "The AI plan feels like having a senior engineer reviewing your pull requests in real time. Worth every rupee.",
-    author: "Vikram T.",
-    role: "Full-Stack Developer",
-    initials: "VT",
-    color: "bg-amber-600/30 text-amber-300 border border-amber-500/30",
-  },
-  {
-    text: "I landed my first senior role after completing the cloud architecture track. The depth and quality are unmatched.",
-    author: "Priya S.",
-    role: "Senior Cloud Engineer",
-    initials: "PS",
-    color: "bg-indigo-600/30 text-indigo-300 border border-indigo-500/30",
   },
 ];
 
 const faqs = [
   {
     q: "How does course access and progress tracking work?",
-    a: "Once enrolled, course access is permanently unlocked on your Fi Learner account. Progress is tracked per lesson on our secure server API, allowing you to resume on any device seamlessly.",
+    a: "Enrolled learners can access available course lessons and track progress from their FI account. Check each course page for its specific access terms.",
   },
   {
     q: "What is the difference between subscription cancellation and a refund?",
@@ -144,7 +109,7 @@ const faqs = [
   },
   {
     q: "Can I use Fi with a team or organization?",
-    a: "Yes! Fi's AI subscription plans scale effortlessly with engineering teams. Reach out at chaurasiyakrishn05@gmail.com or +91 7559315089 for custom team onboarding.",
+    a: "Check the current plan details and contact FI through the support form to confirm team availability and included features.",
   },
 ];
 
@@ -178,16 +143,15 @@ export default async function HomePage() {
               </div>
 
               <h1 className="text-4xl sm:text-5xl xl:text-6xl font-extrabold font-display tracking-tight text-white leading-[1.1] animate-cinema delay-100">
-                Master Modern{" "}
-                <span className="text-animate-gradient">Engineering</span>
+                Learn Modern{" "}
+                <span className="text-animate-gradient">Technology</span>
                 <br />
-                with Autonomous AI.
+                with AI Assistance.
               </h1>
 
               <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl mx-auto lg:mx-0 animate-fade-in-up delay-200">
-                Production-grade technology courses and recurring AI-powered tool
-                subscriptions built for developers, students, and engineering teams.
-                Founded by{" "}
+                AI subscriptions and technology courses for learners adapting to
+                changing tools and engineering practices. Founded by{" "}
                 <Link href="/about" className="text-indigo-400 hover:text-indigo-300 hover:underline font-medium transition-colors">
                   Krishna Chaurasiya
                 </Link>
@@ -219,10 +183,10 @@ export default async function HomePage() {
 
               <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-3 text-xs text-slate-400 animate-fade-in-up delay-400">
                 {[
-                  { icon: ShieldCheck, label: "14-Day Refund Lifecycle", color: "text-emerald-400" },
-                  { icon: Terminal, label: "Real Production Code", color: "text-indigo-400" },
-                  { icon: Zap, label: "Paise-Precision Billing", color: "text-amber-400" },
-                  { icon: Lock, label: "Verified Privacy", color: "text-sky-400" },
+                  { icon: ShieldCheck, label: "Review policies before purchase", color: "text-emerald-400" },
+                  { icon: Terminal, label: "Technology learning", color: "text-indigo-400" },
+                  { icon: Zap, label: "Plan quotas shown up front", color: "text-amber-400" },
+                  { icon: Lock, label: "Account-based access", color: "text-sky-400" },
                 ].map(({ icon: Icon, label, color }) => (
                   <div key={label} className="flex items-center space-x-1.5">
                     <Icon className={`w-4 h-4 ${color}`} />
@@ -236,29 +200,6 @@ export default async function HomePage() {
             <div className="lg:col-span-5 animate-scale-in delay-200">
               <Hero3DScene />
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════
-          STATS STRIP WITH 3D MONOLITH CARDS
-      ══════════════════════════════════════════════ */}
-      <section className="py-12 border-b border-slate-800/40 bg-slate-900/25">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 text-center">
-            {stats.map(({ label, value, suffix, icon: Icon }, i) => (
-              <ScrollReveal key={label} delay={i * 90} direction="cinema">
-                <Tilt3DCard intensity={7} className="rounded-2xl">
-                  <div className="p-4 rounded-2xl glass-card">
-                    <Icon className="w-5 h-5 text-indigo-400 mx-auto mb-2" />
-                    <div className="text-2xl sm:text-3xl font-extrabold font-display gradient-text">
-                      <AnimatedCounter value={value} suffix={suffix} />
-                    </div>
-                    <div className="text-xs text-slate-400 mt-0.5">{label}</div>
-                  </div>
-                </Tilt3DCard>
-              </ScrollReveal>
-            ))}
           </div>
         </div>
       </section>
@@ -278,7 +219,7 @@ export default async function HomePage() {
                   Featured Technology Courses
                 </h2>
                 <p className="mt-2 text-slate-400 max-w-xl">
-                  Hand-crafted for engineers who want to build production systems, not just follow tutorials.
+                  Review the available topics, course details, and pricing before enrolling.
                 </p>
               </div>
               <Link
@@ -391,7 +332,7 @@ export default async function HomePage() {
                 Everything you need to level up
               </h2>
               <p className="mt-3 text-slate-400 max-w-2xl mx-auto">
-                A complete learning ecosystem — from production-grade courses to AI tools that grow with you.
+                A complete learning ecosystem — from                 Technology courses to AI tools that grow with you.
               </p>
             </div>
           </ScrollReveal>
@@ -437,7 +378,7 @@ export default async function HomePage() {
                       Supercharge your learning with AI
                     </h2>
                     <p className="text-slate-300 text-base mb-4 max-w-xl mx-auto">
-                      Get AI-powered code review, architecture guidance, and pair-programming — metered transparently with predictable monthly quotas.
+                      Explore the AI features and monthly quota included in the selected plan.
                     </p>
                     <div className="text-3xl sm:text-4xl font-extrabold font-display text-white mb-6">
                       <span className="text-animate-gradient">
@@ -468,54 +409,6 @@ export default async function HomePage() {
           </div>
         </section>
       )}
-
-      {/* ══════════════════════════════════════════════
-          TESTIMONIALS
-      ══════════════════════════════════════════════ */}
-      <section className="py-20 bg-slate-950/40 border-b border-slate-800/40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal direction="cinema">
-            <div className="text-center mb-12">
-              <div className="text-xs uppercase tracking-widest text-indigo-400 font-semibold mb-3">
-                Learner Stories
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-bold font-display text-white tracking-tight">
-                What engineers are saying
-              </h2>
-            </div>
-          </ScrollReveal>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((t, i) => (
-              <ScrollReveal key={t.author} delay={i * 120} direction="cinema">
-                <Tilt3DCard intensity={7} className="h-full rounded-2xl">
-                  <div className="h-full glass-card rounded-2xl p-6 flex flex-col justify-between">
-                    <div>
-                      <div className="flex mb-3">
-                        {Array.from({ length: 5 }).map((_, j) => (
-                          <Star key={j} className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                        ))}
-                      </div>
-                      <p className="text-sm text-slate-300 leading-relaxed italic mb-5">
-                        &ldquo;{t.text}&rdquo;
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-3 pt-3 border-t border-slate-800/60">
-                      <div className={`w-9 h-9 rounded-full ${t.color} flex items-center justify-center font-bold text-xs`}>
-                        {t.initials}
-                      </div>
-                      <div>
-                        <div className="text-sm font-semibold text-white">{t.author}</div>
-                        <div className="text-xs text-slate-400">{t.role}</div>
-                      </div>
-                    </div>
-                  </div>
-                </Tilt3DCard>
-              </ScrollReveal>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* ══════════════════════════════════════════════
           FAQ ACCORDION

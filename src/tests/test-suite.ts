@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { formatPaise, maskUpi, maskCard } from "@/lib/formatters";
 import {
   canAccessAdmin,
@@ -5,8 +6,13 @@ import {
   canManageCourses,
   canViewFinancialAnalytics,
 } from "@/lib/permissions/rbac";
-import { DemoSandboxPaymentAdapter } from "@/lib/payments/adapter";
+import {
+  DemoSandboxPaymentAdapter,
+  getPaymentAdapter,
+} from "@/lib/payments/adapter";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { assertLocalSeedDatabase } from "@/lib/db/seed-safety";
+import { verifyRazorpaySubscriptionSignature } from "@/lib/payments/razorpay-subscriptions";
 
 async function runAcceptanceTests() {
   console.log("=========================================");
@@ -55,8 +61,43 @@ async function runAcceptanceTests() {
   assert(canViewFinancialAnalytics("ADMIN") === true, "ADMIN can view/export financial analytics");
   assert(canViewFinancialAnalytics("CONTENT_MANAGER") === false, "CONTENT_MANAGER cannot export financial CSV");
 
-  // 4. Modular Payment Adapter & Signature Verification
-  console.log("\n--- 4. Payment Adapter, Signatures & Sandbox Refunds ---");
+  // 4. Sample Seed Database Guard
+  console.log("\n--- 4. Sample Seed Database Guard ---");
+  let productionSeedBlocked = false;
+  try {
+    assertLocalSeedDatabase({
+      nodeEnv: "production",
+      databaseUrl: "postgresql://user:pass@localhost:5432/fi",
+    });
+  } catch {
+    productionSeedBlocked = true;
+  }
+  assert(productionSeedBlocked, "Sample seed is blocked in production");
+
+  let remoteSeedBlocked = false;
+  try {
+    assertLocalSeedDatabase({
+      nodeEnv: "development",
+      databaseUrl: "postgresql://user:pass@db.example.com:5432/fi",
+    });
+  } catch {
+    remoteSeedBlocked = true;
+  }
+  assert(remoteSeedBlocked, "Sample seed is blocked for remote databases");
+
+  let localSeedAllowed = true;
+  try {
+    assertLocalSeedDatabase({
+      nodeEnv: "development",
+      databaseUrl: "postgresql://user:pass@localhost:5432/fi",
+    });
+  } catch {
+    localSeedAllowed = false;
+  }
+  assert(localSeedAllowed, "Sample seed is allowed for local development databases");
+
+  // 5. Modular Payment Adapter & Signature Verification
+  console.log("\n--- 5. Payment Adapter, Signatures & Sandbox Refunds ---");
   const adapter = new DemoSandboxPaymentAdapter("test_hmac_secret");
   const orderResult = await adapter.createOrder({
     orderId: "ORD-TEST-001",
@@ -91,8 +132,80 @@ async function runAcceptanceTests() {
   assert(refundResult.status === "COMPLETED", "Sandbox refund returns COMPLETED");
   assert(refundResult.amountPaise === 499900, "Refund settles exact captured paise");
 
-  // 5. Rate Limiter Checks
-  console.log("\n--- 5. Security Rate Limiter ---");
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousPaymentProvider = process.env.PAYMENT_PROVIDER;
+  const previousRazorpayKeyId = process.env.RAZORPAY_KEY_ID;
+  const previousRazorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
+  const previousRazorpayWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  Reflect.set(process.env, "NODE_ENV", "production");
+  delete process.env.PAYMENT_PROVIDER;
+  let productionProviderRequired = false;
+  try {
+    getPaymentAdapter();
+  } catch {
+    productionProviderRequired = true;
+  }
+  assert(productionProviderRequired, "Production requires an explicit payment provider");
+
+  process.env.PAYMENT_PROVIDER = "DEMO_SANDBOX";
+  let productionSandboxBlocked = false;
+  try {
+    getPaymentAdapter();
+  } catch {
+    productionSandboxBlocked = true;
+  }
+  assert(productionSandboxBlocked, "Production blocks the demo payment provider");
+
+  process.env.PAYMENT_PROVIDER = "RAZORPAY";
+  process.env.RAZORPAY_KEY_ID = "rzp_test_example";
+  const testRazorpaySecret = "test_secret";
+  process.env.RAZORPAY_KEY_SECRET = testRazorpaySecret;
+  process.env.RAZORPAY_WEBHOOK_SECRET = "test_webhook_secret";
+  const subscriptionPaymentId = "pay_test123";
+  const subscriptionId = "sub_test123";
+  const subscriptionSignature = crypto
+    .createHmac("sha256", testRazorpaySecret)
+    .update(`${subscriptionPaymentId}|${subscriptionId}`)
+    .digest("hex");
+  assert(
+    verifyRazorpaySubscriptionSignature({
+      paymentId: subscriptionPaymentId,
+      subscriptionId,
+      signature: subscriptionSignature,
+    }),
+    "Valid Razorpay subscription callback signature passes verification"
+  );
+  assert(
+    !verifyRazorpaySubscriptionSignature({
+      paymentId: subscriptionPaymentId,
+      subscriptionId,
+      signature: `${subscriptionSignature.slice(0, -1)}${
+        subscriptionSignature.endsWith("0") ? "1" : "0"
+      }`,
+    }),
+    "Tampered Razorpay subscription callback signature is rejected"
+  );
+  let productionTestCredentialsBlocked = false;
+  try {
+    getPaymentAdapter();
+  } catch {
+    productionTestCredentialsBlocked = true;
+  }
+  assert(productionTestCredentialsBlocked, "Production blocks Razorpay test credentials");
+
+  if (previousNodeEnv === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
+  else Reflect.set(process.env, "NODE_ENV", previousNodeEnv);
+  if (previousPaymentProvider === undefined) delete process.env.PAYMENT_PROVIDER;
+  else process.env.PAYMENT_PROVIDER = previousPaymentProvider;
+  if (previousRazorpayKeyId === undefined) delete process.env.RAZORPAY_KEY_ID;
+  else process.env.RAZORPAY_KEY_ID = previousRazorpayKeyId;
+  if (previousRazorpayKeySecret === undefined) delete process.env.RAZORPAY_KEY_SECRET;
+  else process.env.RAZORPAY_KEY_SECRET = previousRazorpayKeySecret;
+  if (previousRazorpayWebhookSecret === undefined) delete process.env.RAZORPAY_WEBHOOK_SECRET;
+  else process.env.RAZORPAY_WEBHOOK_SECRET = previousRazorpayWebhookSecret;
+
+  // 6. Rate Limiter Checks
+  console.log("\n--- 6. Security Rate Limiter ---");
   const rlKey = `test_rl_${Date.now()}`;
   const r1 = checkRateLimit(rlKey, 2, 10_000);
   const r2 = checkRateLimit(rlKey, 2, 10_000);

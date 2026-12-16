@@ -2,13 +2,27 @@ import { cookies } from "next/headers";
 import { SessionUser } from "@/types";
 
 const COOKIE_NAME = "fi_session";
-const SECRET = process.env.AUTH_SECRET || "fi_default_secret_fallback_key_2026";
+
+function getSessionSecret(): string {
+  const secret = process.env.AUTH_SECRET;
+
+  if (process.env.NODE_ENV === "production") {
+    if (!secret || Buffer.byteLength(secret, "utf8") < 32) {
+      throw new Error("AUTH_SECRET must be configured with at least 32 bytes in production.");
+    }
+    if (secret.startsWith("replace-with-")) {
+      throw new Error("AUTH_SECRET is still using the example placeholder.");
+    }
+  }
+
+  return secret || "fi_default_secret_fallback_key_2026";
+}
 
 async function getCryptoKey(): Promise<CryptoKey> {
   const enc = new TextEncoder();
   return crypto.subtle.importKey(
     "raw",
-    enc.encode(SECRET),
+    enc.encode(getSessionSecret()),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"]

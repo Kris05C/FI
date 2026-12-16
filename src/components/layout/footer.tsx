@@ -1,15 +1,13 @@
 import React from "react";
 import Link from "next/link";
-import { Mail, Shield, Phone, MessageSquare, Zap } from "lucide-react";
+import { Mail, Shield, Zap } from "lucide-react";
 import { BRAND_CONFIG } from "@/config/brand";
 import { Tilt3DCard } from "@/components/ui/motion";
 
 const footerLinks = {
   "Learning Paths": [
-    { label: "Full-Stack AI Engineering", href: "/courses" },
-    { label: "Cloud Infrastructure & Kubernetes", href: "/courses" },
-    { label: "React 19 & High-Perf UI Systems", href: "/courses" },
-    { label: "TypeScript & Distributed Systems", href: "/courses" },
+    { label: "Explore technology courses", href: "/courses" },
+    { label: "AI-assisted learning", href: "/courses" },
   ],
   "Platform & Tools": [
     { label: "AI Subscription Plans", href: "/pricing" },
@@ -26,18 +24,7 @@ const footerLinks = {
 };
 
 export function Footer() {
-  const {
-    name,
-    founderName,
-    founderEmail,
-    founderPhone,
-    founderPhoneRaw,
-    cfoName,
-    cfoEmail,
-  } = BRAND_CONFIG;
-  const whatsappUrl = `https://wa.me/91${founderPhoneRaw}?text=${encodeURIComponent(
-    `Hello ${founderName}, I have a question about Fi.`
-  )}`;
+  const { name, founderName, supportEmail } = BRAND_CONFIG;
 
   return (
     <footer
@@ -64,61 +51,26 @@ export function Footer() {
             </Link>
 
             <p className="text-xs text-slate-400 leading-relaxed max-w-xs">
-              Production-focused technology courses and AI-powered subscriptions for
-              engineers, students, and teams building real-world systems.
+              AI subscriptions and technology courses for learners adapting to a
+              changing technology landscape.
             </p>
 
-            {/* Leadership & Support Routing Card */}
             <Tilt3DCard intensity={5} className="rounded-2xl">
               <div className="p-4 rounded-2xl glass-card space-y-2.5">
                 <div>
                   <p className="text-xs text-slate-200 font-semibold font-display">
                     CEO &amp; Founder — {founderName}
                   </p>
+                </div>
+                {supportEmail && (
                   <a
-                    href={`mailto:${founderEmail}`}
-                    aria-label={`Email ${founderName}`}
-                    className="text-xs text-indigo-400 hover:text-indigo-300 inline-flex items-center transition-colors break-all mt-0.5"
+                    href={`mailto:${supportEmail}`}
+                    className="text-xs text-indigo-400 hover:text-indigo-300 inline-flex items-center transition-colors break-all"
                   >
                     <Mail className="w-3 h-3 mr-1.5 shrink-0" />
-                    {founderEmail}
+                    Contact FI support
                   </a>
-                </div>
-
-                <div className="pt-2 border-t border-slate-800/70">
-                  <p className="text-xs text-slate-200 font-semibold font-display">
-                    CFO &amp; Finance Desk — {cfoName}
-                  </p>
-                  <a
-                    href={`mailto:${cfoEmail}`}
-                    aria-label={`Email CFO ${cfoName}`}
-                    className="text-xs text-violet-400 hover:text-violet-300 inline-flex items-center transition-colors break-all mt-0.5"
-                  >
-                    <Mail className="w-3 h-3 mr-1.5 shrink-0" />
-                    {cfoEmail}
-                  </a>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
-                  <a
-                    href={`tel:+91${founderPhoneRaw}`}
-                    aria-label={`Call ${founderName}`}
-                    className="text-emerald-400 hover:text-emerald-300 inline-flex items-center font-medium transition-colors"
-                  >
-                    <Phone className="w-3 h-3 mr-1 shrink-0" />
-                    {founderPhone}
-                  </a>
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`WhatsApp ${founderName}`}
-                    className="text-slate-400 hover:text-emerald-400 inline-flex items-center transition-colors text-[11px]"
-                  >
-                    <MessageSquare className="w-3 h-3 mr-1 shrink-0" />
-                    WhatsApp
-                  </a>
-                </div>
+                )}
               </div>
             </Tilt3DCard>
           </div>
@@ -150,7 +102,7 @@ export function Footer() {
           <div className="flex items-center space-x-1">
             <span>© {new Date().getFullYear()}</span>
             <span className="text-indigo-400 font-semibold">Fi</span>
-            <span>· All rights reserved · Built with ♥ in India</span>
+            <span>· All rights reserved</span>
           </div>
           <div className="flex items-center space-x-4">
             <span className="inline-flex items-center text-slate-400">
@@ -159,7 +111,7 @@ export function Footer() {
             </span>
             <span className="inline-flex items-center text-slate-400">
               <Zap className="w-3 h-3 mr-1 text-amber-400" />
-              14-Day Refund Policy
+              Review Refund Policy
             </span>
           </div>
         </div>

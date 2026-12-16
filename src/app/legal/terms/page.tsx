@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { ScrollReveal } from "@/components/ui/motion";
 
@@ -18,6 +19,9 @@ export default function TermsOfServicePage() {
           <p className="text-sm text-slate-400 mt-2">
             Effective Date: October 27, 2026 • Platform: FI
           </p>
+          <p className="text-sm text-amber-300 mt-4">
+            Draft for review: confirm the legal operator, jurisdiction, consumer terms, and contact process with qualified counsel before accepting customers.
+          </p>
         </div>
       </ScrollReveal>
 
@@ -26,7 +30,7 @@ export default function TermsOfServicePage() {
           <section className="space-y-2">
             <h2 className="text-lg font-bold font-display text-white">1. Agreement to Terms</h2>
             <p>
-              By accessing or using FI (operated by Krishna Chaurasiya, contact: <code>chaurasiyakrishn05@gmail.com</code> / <code>+91 7559315089</code>), you agree to be bound by these Terms of Service. If you disagree with any part of the terms, you may not access the platform.
+              By accessing or using FI, you agree to the terms that apply to the service in your jurisdiction. The legal operator and final terms must be published before launch. For questions, use the <Link href="/contact" className="text-indigo-400 hover:underline">support form</Link>.
             </p>
           </section>
 

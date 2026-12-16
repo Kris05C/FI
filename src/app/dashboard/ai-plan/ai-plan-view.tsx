@@ -18,6 +18,7 @@ import {
 
 interface SubscriptionWithPlan {
   id: string;
+  status: string;
   interval: string;
   currentPeriodEnd: string | Date;
   cancelAtPeriodEnd: boolean;
@@ -40,18 +41,26 @@ export function AIPlanView({
   const router = useRouter();
   const [currentUsage, setCurrentUsage] = useState(unitsUsed);
   const [prompt, setPrompt] = useState("");
-  const [service, setService] = useState("CODE_REVIEW");
   const [aiOutput, setAiOutput] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
 
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [canceling, setCanceling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [canceled, setCanceled] = useState(
     subscription?.cancelAtPeriodEnd || false
   );
 
   const plan = subscription?.plan;
+  const active = subscription?.status === "ACTIVE";
+  const statusLabel = canceled
+    ? "Cancels at Period End"
+    : subscription?.status === "PAST_DUE"
+    ? "Payment Needs Attention"
+    : subscription && !active
+    ? "Setup Pending"
+    : "Active";
   const percent = Math.min(100, Math.round((currentUsage / quotaLimit) * 100));
 
   const handleRunAICall = async (e: React.FormEvent) => {
@@ -67,7 +76,7 @@ export function AIPlanView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt,
-          service,
+          service: "AI_CHAT",
         }),
       });
 
@@ -88,6 +97,7 @@ export function AIPlanView({
   const handleCancelSubscription = async () => {
     if (!subscription) return;
     setCanceling(true);
+    setCancelError(null);
 
     try {
       const res = await fetch("/api/subscriptions/cancel", {
@@ -97,13 +107,14 @@ export function AIPlanView({
       });
 
       const data = await res.json();
-      if (data.success) {
-        setCanceled(true);
-        setCancelModalOpen(false);
-        router.refresh();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not cancel subscription");
       }
-    } catch (err) {
-      console.error(err);
+      setCanceled(true);
+      setCancelModalOpen(false);
+      router.refresh();
+    } catch (err: unknown) {
+      setCancelError(err instanceof Error ? err.message : "Could not cancel subscription");
     } finally {
       setCanceling(false);
     }
@@ -131,14 +142,14 @@ export function AIPlanView({
                 <div className="flex justify-between items-start gap-2">
                   <div>
                     <span className="text-xs uppercase font-semibold text-indigo-400 tracking-wider">
-                      Active Subscription
+                      Subscription
                     </span>
                     <CardTitle className="text-xl mt-1">
                       {plan ? plan.name : "Free Explorer"}
                     </CardTitle>
                   </div>
-                  <Badge variant={canceled ? "warning" : "success"}>
-                    {canceled ? "Cancels at Period End" : "Active"}
+                  <Badge variant={active && !canceled ? "success" : "warning"}>
+                    {statusLabel}
                   </Badge>
                 </div>
               </CardHeader>
@@ -154,9 +165,9 @@ export function AIPlanView({
                   <div className="flex justify-between text-slate-400">
                     <span>Next Renewal / Period End</span>
                     <span className="font-semibold text-white">
-                      {subscription
+                      {subscription && (active || subscription.status === "PAST_DUE")
                         ? formatDate(subscription.currentPeriodEnd)
-                        : "No renewal"}
+                        : "Pending provider confirmation"}
                     </span>
                   </div>
                   <div className="flex justify-between text-slate-400">
@@ -202,12 +213,13 @@ export function AIPlanView({
                   </Button>
                 </Link>
 
-                {subscription && !canceled && (
+                {subscription && !canceled && subscription.status !== "FAILED" && (
                   <Button
                     variant="ghost"
                     size="sm"
                     className="w-full text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
                     onClick={() => setCancelModalOpen(true)}
+                    disabled={canceling}
                   >
                     Cancel Subscription
                   </Button>
@@ -228,7 +240,7 @@ export function AIPlanView({
                   </div>
                   <div>
                     <CardTitle className="text-base">
-                      Interactive AI Code Companion Console
+                      Interactive AI Assistant
                     </CardTitle>
                     <CardDescription className="text-xs">
                       Runs queries directly against the metered server gateway.
@@ -236,16 +248,6 @@ export function AIPlanView({
                   </div>
                 </div>
 
-                <select
-                  value={service}
-                  onChange={(e) => setService(e.target.value)}
-                  aria-label="AI Companion Mode"
-                  className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="CODE_REVIEW">Mode: Code Review</option>
-                  <option value="TUTOR_CHAT">Mode: Architecture Tutor</option>
-                  <option value="SECURITY_AUDIT">Mode: Security Audit</option>
-                </select>
               </div>
             </CardHeader>
 
@@ -262,7 +264,7 @@ export function AIPlanView({
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   rows={4}
-                  placeholder="Ask an architectural question, request code optimization, or debug a Next.js / TypeScript snippet..."
+                  placeholder="Ask a software engineering or technology-learning question..."
                   className="w-full bg-slate-950/90 border border-slate-700 rounded-xl p-3.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
 
@@ -288,9 +290,9 @@ export function AIPlanView({
                   <div className="flex items-center justify-between text-xs text-indigo-400 font-semibold border-b border-slate-800 pb-2">
                     <span className="flex items-center">
                       <Sparkles className="w-3.5 h-3.5 mr-1" />
-                      AI Companion Response
+                      AI Assistant Response
                     </span>
-                    <Badge variant="brand">Verified Safe Adapter</Badge>
+                    <Badge variant="brand">AI-generated</Badge>
                   </div>
                   <div className="text-xs sm:text-sm text-slate-300 font-mono whitespace-pre-wrap leading-relaxed pt-1">
                     {aiOutput}
@@ -316,14 +318,23 @@ export function AIPlanView({
               Access remains until period end
             </div>
             <p className="text-[11px]">
-              Canceling stops all future renewals. You will retain complete access to your included AI tokens and course tools until{" "}
-              <strong>{subscription ? formatDate(subscription.currentPeriodEnd) : "end of billing cycle"}</strong>.
+              {subscription?.status === "PAST_DUE"
+                ? "AI access is paused while payment is past due. Cancellation asks Razorpay to stop future renewals; it does not restore access or issue a refund."
+                : "After Razorpay confirms cancellation, no further renewal should be charged. Your paid AI plan access remains until "}
+              {subscription?.status !== "PAST_DUE" && (
+                <strong>{subscription ? formatDate(subscription.currentPeriodEnd) : "end of billing cycle"}</strong>
+              )}
+              {subscription?.status !== "PAST_DUE" && "."}
             </p>
           </div>
 
           <p className="text-slate-400">
-            Note: If you are seeking a refund for a recent duplicate charge, please visit the Refund Centre instead.
+            Cancellation does not automatically refund a charge. For a refund request, visit the Refund Centre.
           </p>
+
+          {cancelError && (
+            <p role="alert" className="text-rose-400">{cancelError}</p>
+          )}
 
           <div className="flex justify-end space-x-2 pt-2">
             <Button

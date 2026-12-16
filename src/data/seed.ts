@@ -9,10 +9,16 @@
  */
 
 import { PrismaClient } from "@prisma/client";
+import { assertLocalSeedDatabase } from "../lib/db/seed-safety";
 
 const prisma = new PrismaClient();
 
 async function main() {
+  assertLocalSeedDatabase({
+    nodeEnv: process.env.NODE_ENV,
+    databaseUrl: process.env.DATABASE_URL,
+  });
+
   console.log("🌱 Seeding database...");
 
   // ─── Plans ────────────────────────────────────────────────────────────────
@@ -26,8 +32,8 @@ async function main() {
       yearlyPricePaise: 0,
       monthlyQuotaUnits: 100,
       featuresJson: JSON.stringify([
-        "100 AI units / month",
-        "Community forum support",
+        "100 AI usage units per calendar month",
+        "Fi AI chat access",
         "Access to free course previews",
         "Basic progress tracking",
       ]),
@@ -42,11 +48,8 @@ async function main() {
       yearlyPricePaise: 999000,
       monthlyQuotaUnits: 1000,
       featuresJson: JSON.stringify([
-        "1,000 AI units / month",
-        "Automated code review",
-        "48-hour email support SLA",
-        "Basic progress analytics",
-        "Certificate generation",
+        "1,000 AI usage units per calendar month",
+        "Fi AI chat access",
       ]),
       popular: false,
       active: true,
@@ -54,18 +57,13 @@ async function main() {
     {
       slug: "pro",
       name: "Pro Engineer",
-      description: "For professional developers who need deep AI integration and fast support.",
+      description: "For developers who need a larger monthly AI usage allowance.",
       monthlyPricePaise: 249900,
       yearlyPricePaise: 2499000,
       monthlyQuotaUnits: 5000,
       featuresJson: JSON.stringify([
-        "5,000 AI units / month",
-        "Automated code review",
-        "Full repository security scan",
-        "< 12-hour support SLA",
-        "Advanced progress analytics",
-        "Priority certificate processing",
-        "AI learning path generation",
+        "5,000 AI usage units per calendar month",
+        "Fi AI chat access",
       ]),
       popular: true,
       active: true,
@@ -73,19 +71,13 @@ async function main() {
     {
       slug: "professional",
       name: "Professional Engineer",
-      description: "For senior engineers and tech leads who need maximum AI quota and dedicated assistance.",
+      description: "For frequent AI users who need a higher monthly usage allowance.",
       monthlyPricePaise: 399900,
       yearlyPricePaise: 3999000,
       monthlyQuotaUnits: 12000,
       featuresJson: JSON.stringify([
-        "12,000 AI units / month",
-        "Everything in Pro Engineer",
-        "Priority support with < 4-hour SLA",
-        "Advanced security & compliance scan",
-        "Custom AI integration support",
-        "Dedicated onboarding engineer",
-        "Team usage reports (up to 3 seats)",
-        "Branded certificate with verification",
+        "12,000 AI usage units per calendar month",
+        "Fi AI chat access",
       ]),
       popular: false,
       active: true,
@@ -93,19 +85,13 @@ async function main() {
     {
       slug: "team",
       name: "Team Enterprise",
-      description: "For engineering teams needing centralized billing, high quotas, and dedicated Slack support.",
+      description: "The highest individual AI usage allowance in this sample catalog.",
       monthlyPricePaise: 799900,
       yearlyPricePaise: 7999000,
       monthlyQuotaUnits: 25000,
       featuresJson: JSON.stringify([
-        "25,000 AI units / month",
-        "Everything in Professional",
-        "Dedicated Slack channel support (1-hour SLA)",
-        "Centralized team invoicing & GST billing",
-        "Unlimited team seats",
-        "Role-based access control",
-        "Custom course licensing",
-        "Quarterly engineering review calls",
+        "25,000 AI usage units per calendar month",
+        "Fi AI chat access",
       ]),
       popular: false,
       active: true,
@@ -699,7 +685,7 @@ async function main() {
     console.log(`  ✓ Course: ${courseFields.title}`);
   }
 
-    // ─── Purchases (Users, Orders, Payments, Enrolments) ────────────────────────
+  // ─── Purchases (Users, Orders, Payments, Enrolments) ────────────────────────
 
   // Users to be upserted
   const users = [
@@ -894,7 +880,6 @@ async function main() {
     });
     console.log(`  ✓ Purchase (DEMO): ${p.userEmail} -> ${p.courseSlug} (${order.publicOrderId})`);
   }
-
   console.log("\n✅ Database seeded successfully!");
 }
 

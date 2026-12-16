@@ -1,7 +1,7 @@
 import { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://fi.dev";
+  const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
   return {
     rules: [

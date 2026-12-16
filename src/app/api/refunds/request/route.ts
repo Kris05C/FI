@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // 4. Notify Admins in-app + CEO & CFO via email (non-blocking)
+    // 4. Notify admins in-app; send the private support email asynchronously.
     const adminUsers = await prisma.user.findMany({
       where: { role: "ADMIN" },
       select: { id: true },

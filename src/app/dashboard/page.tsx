@@ -19,42 +19,65 @@ export const dynamic = "force-dynamic";
 export default async function DashboardOverviewPage() {
   const user = await getSessionUser();
   if (!user) return null;
+  const now = new Date();
+  const quotaPeriodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
-  const [enrolments, subscription, orders, refunds, notifications, freeUsage] =
-    await Promise.all([
-      prisma.enrolment.findMany({
-        where: { userId: user.id },
-        include: { course: true, progress: true },
-        orderBy: { enrolledAt: "desc" },
-      }),
-      prisma.subscription.findFirst({
-        where: { userId: user.id, status: "ACTIVE" },
-        include: { plan: true, usageRecords: true },
-      }),
-      prisma.order.findMany({
-        where: { userId: user.id },
-        take: 3,
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.refundRequest.findMany({
-        where: { userId: user.id },
-        take: 3,
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.notification.findMany({
-        where: { userId: user.id },
-        take: 4,
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.usageRecord.aggregate({
-        where: { userId: user.id, subscriptionId: null },
-        _sum: { unitsConsumed: true },
-      }),
-    ]);
+  const [
+    enrolmentCount,
+    latestEnrolment,
+    subscription,
+    orderCount,
+    refundCount,
+    notifications,
+    usageBySubscription,
+  ] = await Promise.all([
+    prisma.enrolment.count({
+      where: { userId: user.id },
+    }),
+    prisma.enrolment.findFirst({
+      where: { userId: user.id },
+      orderBy: { enrolledAt: "desc" },
+      select: {
+        courseId: true,
+        enrolledAt: true,
+        progressRate: true,
+        course: { select: { title: true, subtitle: true } },
+      },
+    }),
+    prisma.subscription.findFirst({
+      where: {
+        userId: user.id,
+        status: "ACTIVE",
+        currentPeriodStart: { lte: now },
+        currentPeriodEnd: { gt: now },
+      },
+      select: {
+        id: true,
+        plan: { select: { name: true, monthlyQuotaUnits: true } },
+      },
+    }),
+    prisma.order.count({
+      where: { userId: user.id },
+    }),
+    prisma.refundRequest.count({
+      where: { userId: user.id },
+    }),
+    prisma.notification.findMany({
+      where: { userId: user.id },
+      take: 4,
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.usageRecord.groupBy({
+      by: ["subscriptionId"],
+      where: { userId: user.id, timestamp: { gte: quotaPeriodStart } },
+      _sum: { unitsConsumed: true },
+    }),
+  ]);
 
-  const unitsUsed = subscription
-    ? subscription.usageRecords.reduce((acc, r) => acc + r.unitsConsumed, 0)
-    : freeUsage._sum.unitsConsumed || 0;
+  const usageForSubscription = usageBySubscription.find(
+    (usage) => usage.subscriptionId === (subscription?.id ?? null),
+  );
+  const unitsUsed = usageForSubscription?._sum.unitsConsumed ?? 0;
   const quotaLimit = subscription ? subscription.plan.monthlyQuotaUnits : 100;
   const quotaPercent = Math.min(100, Math.round((unitsUsed / quotaLimit) * 100));
 
@@ -89,7 +112,7 @@ export default async function DashboardOverviewPage() {
         {[
           {
             label: "Enrolled Courses",
-            val: enrolments.length,
+            val: enrolmentCount,
             sub: null,
             icon: GraduationCap,
             color: "text-indigo-400",
@@ -103,14 +126,14 @@ export default async function DashboardOverviewPage() {
           },
           {
             label: "Orders Placed",
-            val: orders.length,
+            val: orderCount,
             sub: null,
             icon: Receipt,
             color: "text-emerald-400",
           },
           {
             label: "Refund Requests",
-            val: refunds.length,
+            val: refundCount,
             sub: null,
             icon: RotateCcw,
             color: "text-rose-400",
@@ -136,7 +159,7 @@ export default async function DashboardOverviewPage() {
       </div>
 
       {/* Continue Learning Feature Card */}
-      {enrolments.length > 0 && (
+      {latestEnrolment && (
         <ScrollReveal delay={100} direction="cinema">
           <Tilt3DCard intensity={4} className="rounded-2xl">
             <Card className="border-indigo-500/30 overflow-hidden glass-panel">
@@ -146,29 +169,29 @@ export default async function DashboardOverviewPage() {
                     Continue Learning
                   </span>
                   <span className="text-xs text-slate-300 font-mono">
-                    {enrolments[0].progressRate}% Complete
+                    {latestEnrolment.progressRate}% Complete
                   </span>
                 </div>
 
                 <h3 className="text-xl font-bold font-display text-white">
-                  {enrolments[0].course.title}
+                  {latestEnrolment.course.title}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1 line-clamp-1">
-                  {enrolments[0].course.subtitle}
+                  {latestEnrolment.course.subtitle}
                 </p>
 
                 <div className="w-full bg-slate-800 rounded-full h-2.5 mt-4 overflow-hidden">
                   <div
                     className="bg-gradient-to-r from-indigo-500 to-emerald-400 h-2.5 rounded-full transition-all duration-500 progress-bar-animated"
-                    style={{ width: `${Math.max(5, enrolments[0].progressRate)}%` }}
+                    style={{ width: `${Math.max(5, latestEnrolment.progressRate)}%` }}
                   />
                 </div>
 
                 <div className="mt-6 flex flex-wrap justify-between items-center gap-3">
                   <span className="text-xs text-slate-400">
-                    Enrolled on {new Date(enrolments[0].enrolledAt).toLocaleDateString()}
+                    Enrolled on {new Date(latestEnrolment.enrolledAt).toLocaleDateString()}
                   </span>
-                  <Link href={`/dashboard/learning/${enrolments[0].courseId}`}>
+                  <Link href={`/dashboard/learning/${latestEnrolment.courseId}`}>
                     <Button size="sm" className="btn-primary-glow btn-shimmer">
                       Resume Lesson Player
                       <Play className="w-3.5 h-3.5 ml-1.5" />
