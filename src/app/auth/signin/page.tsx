@@ -45,6 +45,7 @@ function SignInForm() {
         google_oauth_failed: "Google sign-in was cancelled or failed.",
         google_token_exchange_failed: "Could not complete Google sign-in. Please try again.",
         google_user_info_failed: "Could not retrieve Google account info.",
+        google_email_unverified: "Your Google account email must be verified before signing in.",
         google_auth_error: "An unexpected error occurred with Google sign-in.",
       };
       const id = requestAnimationFrame(() => {

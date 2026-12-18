@@ -15,9 +15,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { email, password } = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
 
-    if (!email || !password) {
+    const { email, password } = (body && typeof body === "object" ? body : {}) as {
+      email?: unknown;
+      password?: unknown;
+    };
+
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
       return NextResponse.json(
         { error: "Email and password are required" },
         { status: 400 }
@@ -25,7 +35,7 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await prisma.user.findUnique({
-      where: { email: String(email).toLowerCase().trim() },
+      where: { email: email.toLowerCase().trim() },
     });
 
     if (!user || !user.passwordHash) {

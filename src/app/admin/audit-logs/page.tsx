@@ -1,5 +1,8 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
+import { getSessionUser } from "@/lib/auth/session";
+import { canAccessAdmin, canViewAuditLogs } from "@/lib/permissions/rbac";
 import { formatDateTime } from "@/lib/formatters";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +11,14 @@ import { ScrollReveal } from "@/components/ui/motion";
 export const dynamic = "force-dynamic";
 
 export default async function AdminAuditLogsPage() {
+  const user = await getSessionUser();
+  if (!user || !canAccessAdmin(user.role)) {
+    redirect("/auth/signin");
+  }
+  if (!canViewAuditLogs(user.role)) {
+    redirect("/admin/courses");
+  }
+
   const logs = await prisma.auditLog.findMany({
     include: { actor: true },
     orderBy: { createdAt: "desc" },

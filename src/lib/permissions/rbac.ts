@@ -26,6 +26,21 @@ export function canViewFinancialAnalytics(role?: string | null): boolean {
   return role === ROLES.ADMIN;
 }
 
+export function canManageOrders(role?: string | null): boolean {
+  if (!role) return false;
+  return role === ROLES.ADMIN;
+}
+
+export function canManageTickets(role?: string | null): boolean {
+  if (!role) return false;
+  return role === ROLES.ADMIN;
+}
+
+export function canViewAuditLogs(role?: string | null): boolean {
+  if (!role) return false;
+  return role === ROLES.ADMIN;
+}
+
 export function canManageUsers(role?: string | null): boolean {
   if (!role) return false;
   return role === ROLES.ADMIN;

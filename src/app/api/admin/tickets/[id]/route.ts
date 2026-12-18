@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
-import { canAccessAdmin } from "@/lib/permissions/rbac";
+import { canManageTickets } from "@/lib/permissions/rbac";
 import { sendTicketStatusUpdateEmail } from "@/lib/email/mailer";
 
 const VALID_STATUSES = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"];
@@ -12,8 +12,11 @@ export async function PATCH(
 ) {
   try {
     const user = await getSessionUser();
-    if (!user || !canAccessAdmin(user.role)) {
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!canManageTickets(user.role)) {
+      return NextResponse.json({ error: "Forbidden: Admin permission required" }, { status: 403 });
     }
 
     const { id } = await params;

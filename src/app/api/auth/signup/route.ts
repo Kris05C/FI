@@ -15,23 +15,50 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, email, password } = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
 
-    if (!name || !email || !password) {
+    const { name, email, password } = (body && typeof body === "object" ? body : {}) as {
+      name?: unknown;
+      email?: unknown;
+      password?: unknown;
+    };
+
+    if (typeof name !== "string" || typeof email !== "string" || typeof password !== "string") {
       return NextResponse.json(
         { error: "Name, email, and password are required" },
         { status: 400 }
       );
     }
 
-    if (String(password).length < 8) {
+    const cleanName = name.trim();
+    const cleanEmail = email.toLowerCase().trim();
+
+    if (cleanName.length < 2 || cleanName.length > 80) {
       return NextResponse.json(
-        { error: "Password must be at least 8 characters long" },
+        { error: "Name must be between 2 and 80 characters" },
         { status: 400 }
       );
     }
 
-    const cleanEmail = String(email).toLowerCase().trim();
+    if (cleanEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return NextResponse.json(
+        { error: "Please provide a valid email address" },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
+      return NextResponse.json(
+        { error: "Password must be between 8 and 72 bytes long" },
+        { status: 400 }
+      );
+    }
+
     const existing = await prisma.user.findUnique({
       where: { email: cleanEmail },
     });
@@ -48,7 +75,7 @@ export async function POST(req: NextRequest) {
 
     const newUser = await prisma.user.create({
       data: {
-        name: String(name).trim(),
+        name: cleanName,
         email: cleanEmail,
         passwordHash,
         role: "LEARNER",

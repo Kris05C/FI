@@ -8,7 +8,7 @@ export const GOOGLE_OAUTH_CONFIG = {
   scopes: ["openid", "email", "profile"],
 };
 
-export function getGoogleAuthUrl(): string {
+export function getGoogleAuthUrl(state: string): string {
   const params = new URLSearchParams({
     client_id: GOOGLE_OAUTH_CONFIG.clientId,
     redirect_uri: GOOGLE_OAUTH_CONFIG.redirectUri,
@@ -16,6 +16,7 @@ export function getGoogleAuthUrl(): string {
     scope: GOOGLE_OAUTH_CONFIG.scopes.join(" "),
     access_type: "offline",
     prompt: "select_account",
+    state,
   });
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 }
@@ -43,6 +44,7 @@ export async function exchangeGoogleCode(code: string): Promise<{
 export async function getGoogleUserInfo(accessToken: string): Promise<{
   id: string;
   email: string;
+  verifiedEmail: boolean;
   name: string;
   picture?: string;
 } | null> {
@@ -54,6 +56,7 @@ export async function getGoogleUserInfo(accessToken: string): Promise<{
   return {
     id: data.id,
     email: data.email,
+    verifiedEmail: Boolean(data.verified_email),
     name: data.name,
     picture: data.picture,
   };

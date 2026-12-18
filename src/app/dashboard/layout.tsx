@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
+import { canAccessAdmin, canViewFinancialAnalytics } from "@/lib/permissions/rbac";
 import { ShieldCheck } from "lucide-react";
 import { SignOutButton } from "./signout-button";
 import { SidebarNav, SidebarNavItem } from "@/components/layout/sidebar-nav";
@@ -54,10 +55,10 @@ export default async function DashboardLayout({
                 </div>
               </div>
 
-              {user.role === "ADMIN" && (
+              {canAccessAdmin(user.role) && (
                 <div className="mt-4 pt-4 border-t border-slate-800/80">
                   <Link
-                    href="/admin"
+                    href={canViewFinancialAnalytics(user.role) ? "/admin" : "/admin/courses"}
                     className="w-full flex items-center justify-center px-3 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-xs font-semibold text-indigo-300 hover:bg-indigo-500/25 transition-colors"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 mr-1.5 shrink-0" />

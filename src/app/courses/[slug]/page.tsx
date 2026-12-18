@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
+import { canManageCourses } from "@/lib/permissions/rbac";
 import { formatPaise } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,11 +31,12 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const user = await getSessionUser();
   const course = await prisma.course.findUnique({
     where: { slug },
-    select: { title: true, subtitle: true, thumbnailUrl: true },
+    select: { title: true, subtitle: true, thumbnailUrl: true, published: true },
   });
-  if (!course) {
+  if (!course || (!course.published && !canManageCourses(user?.role))) {
     return { title: "Course Not Found" };
   }
   return {
@@ -85,6 +87,10 @@ export default async function CourseDetailPage({
       },
     });
     isEnrolled = Boolean(enrolment);
+  }
+
+  if (!course.published && !isEnrolled && !canManageCourses(user?.role)) {
+    notFound();
   }
 
   const totalLessons = course.modules.reduce((acc, m) => acc + m.lessons.length, 0);

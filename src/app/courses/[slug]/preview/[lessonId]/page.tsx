@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
+import { canManageCourses } from "@/lib/permissions/rbac";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollReveal, Tilt3DCard } from "@/components/ui/motion";
@@ -31,7 +32,7 @@ export default async function LessonPreviewPage({
     include: { module: true },
   });
 
-  if (!course || !lesson) {
+  if (!course || !lesson || lesson.module.courseId !== course.id) {
     notFound();
   }
 
@@ -46,6 +47,10 @@ export default async function LessonPreviewPage({
       },
     });
     isEnrolled = Boolean(enrolment);
+  }
+
+  if (!course.published && !isEnrolled && !canManageCourses(user?.role)) {
+    notFound();
   }
 
   const canAccess = lesson.previewable || isEnrolled;

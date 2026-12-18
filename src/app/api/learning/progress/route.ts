@@ -45,6 +45,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const lessonBelongsToCourse = enrolment.course.modules.some((m) =>
+      m.lessons.some((l) => l.id === lessonId)
+    );
+    if (!lessonBelongsToCourse) {
+      return NextResponse.json(
+        { error: "Lesson not found in this course" },
+        { status: 404 }
+      );
+    }
+
     // 2. Upsert LessonProgress
     await prisma.lessonProgress.upsert({
       where: {

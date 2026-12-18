@@ -1,5 +1,8 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
+import { getSessionUser } from "@/lib/auth/session";
+import { canAccessAdmin, canViewFinancialAnalytics } from "@/lib/permissions/rbac";
 import { formatPaise } from "@/lib/formatters";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +20,14 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminAnalyticsPage() {
+  const user = await getSessionUser();
+  if (!user || !canAccessAdmin(user.role)) {
+    redirect("/auth/signin");
+  }
+  if (!canViewFinancialAnalytics(user.role)) {
+    redirect("/admin/courses");
+  }
+
   const orders = await prisma.order.findMany({
     include: {
       items: true,

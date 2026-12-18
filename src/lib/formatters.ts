@@ -53,3 +53,15 @@ export function formatDate(dateInput: Date | string | number): string {
     dateStyle: "medium",
   }).format(d);
 }
+
+/**
+ * Escapes CSV cells and neutralizes spreadsheet formula injection prefixes.
+ */
+export function formatCsvCell(value: string | number | boolean): string {
+  const raw = String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (safe.includes(",") || safe.includes('"') || safe.includes("\n") || safe.includes("\r")) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}

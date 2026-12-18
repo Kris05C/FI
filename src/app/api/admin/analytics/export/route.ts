@@ -2,14 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { canViewFinancialAnalytics } from "@/lib/permissions/rbac";
-
-function csvCell(v: string | number | boolean): string {
-  const s = String(v);
-  if (s.includes(",") || s.includes('"') || s.includes("\n")) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
-}
+import { formatCsvCell } from "@/lib/formatters";
 
 /**
  * Permission-gated sanitized financial CSV export.
@@ -63,7 +56,7 @@ export async function GET() {
       o.isDemo,
       o.createdAt.toISOString(),
     ]
-      .map(csvCell)
+      .map(formatCsvCell)
       .join(",")
   );
 

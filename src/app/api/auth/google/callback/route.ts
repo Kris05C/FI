@@ -1,16 +1,38 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { exchangeGoogleCode, getGoogleUserInfo } from "@/lib/auth/google";
 import { setSessionCookie } from "@/lib/auth/session";
+
+function timingSafeStateEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 export async function GET(req: NextRequest) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const { searchParams } = new URL(req.url);
   const code = searchParams.get("code");
   const error = searchParams.get("error");
+  const returnedState = searchParams.get("state");
+  const expectedState = req.cookies.get("fi_oauth_state")?.value;
 
-  if (error || !code) {
-    return NextResponse.redirect(
+  const redirectWithClearedState = (url: string) => {
+    const res = NextResponse.redirect(url);
+    res.cookies.delete("fi_oauth_state");
+    return res;
+  };
+
+  if (
+    error ||
+    !code ||
+    !returnedState ||
+    !expectedState ||
+    !timingSafeStateEqual(returnedState, expectedState)
+  ) {
+    return redirectWithClearedState(
       `${appUrl}/auth/signin?error=google_oauth_failed`
     );
   }
@@ -19,7 +41,7 @@ export async function GET(req: NextRequest) {
     // Exchange code for tokens
     const tokens = await exchangeGoogleCode(code);
     if (!tokens) {
-      return NextResponse.redirect(
+      return redirectWithClearedState(
         `${appUrl}/auth/signin?error=google_token_exchange_failed`
       );
     }
@@ -27,8 +49,14 @@ export async function GET(req: NextRequest) {
     // Get user info from Google
     const googleUser = await getGoogleUserInfo(tokens.accessToken);
     if (!googleUser || !googleUser.email) {
-      return NextResponse.redirect(
+      return redirectWithClearedState(
         `${appUrl}/auth/signin?error=google_user_info_failed`
+      );
+    }
+
+    if (!googleUser.verifiedEmail) {
+      return redirectWithClearedState(
+        `${appUrl}/auth/signin?error=google_email_unverified`
       );
     }
 
@@ -72,10 +100,10 @@ export async function GET(req: NextRequest) {
       role: user.role as any,
     });
 
-    return NextResponse.redirect(`${appUrl}/dashboard`);
+    return redirectWithClearedState(`${appUrl}/dashboard`);
   } catch (err) {
     console.error("Google OAuth callback error:", err);
-    return NextResponse.redirect(
+    return redirectWithClearedState(
       `${appUrl}/auth/signin?error=google_auth_error`
     );
   }

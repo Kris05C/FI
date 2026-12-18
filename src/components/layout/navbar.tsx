@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, BookOpen, Sparkles, User, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { canAccessAdmin, canViewFinancialAnalytics } from "@/lib/permissions/rbac";
 
 interface NavUser {
   name: string;
@@ -94,8 +95,8 @@ export function Navbar({ user }: { user?: NavUser | null }) {
           <div className="hidden md:flex items-center space-x-2.5">
             {user ? (
               <>
-                {user.role === "ADMIN" && (
-                  <Link href="/admin">
+                {canAccessAdmin(user.role) && (
+                  <Link href={canViewFinancialAnalytics(user.role) ? "/admin" : "/admin/courses"}>
                     <Button
                       variant="outline"
                       size="sm"
@@ -193,8 +194,8 @@ export function Navbar({ user }: { user?: NavUser | null }) {
                     Dashboard
                   </Button>
                 </Link>
-                {user.role === "ADMIN" && (
-                  <Link href="/admin" className="block">
+                {canAccessAdmin(user.role) && (
+                  <Link href={canViewFinancialAnalytics(user.role) ? "/admin" : "/admin/courses"} className="block">
                     <Button variant="outline" size="sm" className="w-full justify-center border-indigo-500/40 text-indigo-300">
                       <ShieldCheck className="w-3.5 h-3.5 mr-1.5" />
                       Admin Console

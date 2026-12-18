@@ -1,5 +1,8 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
+import { getSessionUser } from "@/lib/auth/session";
+import { canAccessAdmin, canManageRefunds } from "@/lib/permissions/rbac";
 import { formatPaise, formatDateTime } from "@/lib/formatters";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +13,14 @@ import { AdminRefundAction } from "./admin-refund-action";
 export const dynamic = "force-dynamic";
 
 export default async function AdminRefundsPage() {
+  const user = await getSessionUser();
+  if (!user || !canAccessAdmin(user.role)) {
+    redirect("/auth/signin");
+  }
+  if (!canManageRefunds(user.role)) {
+    redirect("/admin/courses");
+  }
+
   const refundRequests = await prisma.refundRequest.findMany({
     include: {
       user: true,

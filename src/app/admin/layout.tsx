@@ -2,7 +2,14 @@ import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
-import { canAccessAdmin } from "@/lib/permissions/rbac";
+import {
+  canAccessAdmin,
+  canManageOrders,
+  canManageRefunds,
+  canManageTickets,
+  canViewAuditLogs,
+  canViewFinancialAnalytics,
+} from "@/lib/permissions/rbac";
 import { ArrowLeft, Shield } from "lucide-react";
 import { SidebarNav, SidebarNavItem } from "@/components/layout/sidebar-nav";
 import { Tilt3DCard } from "@/components/ui/motion";
@@ -21,12 +28,22 @@ export default async function AdminLayout({
   }
 
   const navLinks: SidebarNavItem[] = [
-    { href: "/admin", label: "Financial Analytics", icon: "analytics", exact: true },
-    { href: "/admin/refunds", label: "Refund Review Flow", icon: "refunds" },
+    ...(canViewFinancialAnalytics(user.role)
+      ? [{ href: "/admin", label: "Financial Analytics", icon: "analytics" as const, exact: true }]
+      : []),
+    ...(canManageRefunds(user.role)
+      ? [{ href: "/admin/refunds", label: "Refund Review Flow", icon: "refunds" as const }]
+      : []),
     { href: "/admin/courses", label: "Manage Courses", icon: "courses" },
-    { href: "/admin/orders", label: "Orders & Receipts", icon: "orders" },
-    { href: "/admin/tickets", label: "Support Tickets", icon: "support" },
-    { href: "/admin/audit-logs", label: "Audit Logs", icon: "audit" },
+    ...(canManageOrders(user.role)
+      ? [{ href: "/admin/orders", label: "Orders & Receipts", icon: "orders" as const }]
+      : []),
+    ...(canManageTickets(user.role)
+      ? [{ href: "/admin/tickets", label: "Support Tickets", icon: "support" as const }]
+      : []),
+    ...(canViewAuditLogs(user.role)
+      ? [{ href: "/admin/audit-logs", label: "Audit Logs", icon: "audit" as const }]
+      : []),
   ];
 
   return (

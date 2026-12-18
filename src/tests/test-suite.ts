@@ -1,11 +1,15 @@
 import crypto from "crypto";
-import { formatPaise, maskUpi, maskCard } from "@/lib/formatters";
+import { formatPaise, maskUpi, maskCard, formatCsvCell } from "@/lib/formatters";
 import {
   canAccessAdmin,
   canManageRefunds,
   canManageCourses,
+  canManageOrders,
+  canManageTickets,
+  canViewAuditLogs,
   canViewFinancialAnalytics,
 } from "@/lib/permissions/rbac";
+import { getGoogleAuthUrl } from "@/lib/auth/google";
 import {
   DemoSandboxPaymentAdapter,
   getPaymentAdapter,
@@ -48,6 +52,11 @@ async function runAcceptanceTests() {
   console.log("\n--- 2. Masking & Sensitive Data Protection ---");
   assert(maskUpi("krishna@okhdfcbank") === "kri***@okhdfcbank", "UPI ID masked properly without exposing personal handle");
   assert(maskCard("4111111111114242") === "•••• 4242", "Card masked with bullet points and last 4 only");
+  assert(formatCsvCell("=CMD('calc')") === "'=CMD('calc')", "CSV cell neutralizes formula injection prefix");
+  assert(formatCsvCell("+SUM(A1:A2)") === "'+SUM(A1:A2)", "CSV cell neutralizes leading plus sign");
+
+  const oauthUrl = new URL(getGoogleAuthUrl("csrf_state_token_123"));
+  assert(oauthUrl.searchParams.get("state") === "csrf_state_token_123", "Google OAuth URL includes CSRF state parameter");
 
   // 3. RBAC Authorization Guards
   console.log("\n--- 3. Server-Side RBAC Permission Matrix ---");
@@ -60,6 +69,9 @@ async function runAcceptanceTests() {
   assert(canManageCourses("CONTENT_MANAGER") === true, "CONTENT_MANAGER can manage courses");
   assert(canViewFinancialAnalytics("ADMIN") === true, "ADMIN can view/export financial analytics");
   assert(canViewFinancialAnalytics("CONTENT_MANAGER") === false, "CONTENT_MANAGER cannot export financial CSV");
+  assert(canManageOrders("ADMIN") === true && canManageOrders("CONTENT_MANAGER") === false, "Only ADMIN can manage orders");
+  assert(canManageTickets("ADMIN") === true && canManageTickets("CONTENT_MANAGER") === false, "Only ADMIN can manage support tickets");
+  assert(canViewAuditLogs("ADMIN") === true && canViewAuditLogs("CONTENT_MANAGER") === false, "Only ADMIN can view audit logs");
 
   // 4. Sample Seed Database Guard
   console.log("\n--- 4. Sample Seed Database Guard ---");
