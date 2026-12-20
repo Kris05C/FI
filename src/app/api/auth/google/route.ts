@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { getGoogleAuthUrl, GOOGLE_OAUTH_CONFIG } from "@/lib/auth/google";
+import { getGoogleAuthUrl, isGoogleOAuthConfigured } from "@/lib/auth/google";
 
 function getSafeRedirect(raw: string | null): string | null {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
@@ -8,19 +8,14 @@ function getSafeRedirect(raw: string | null): string | null {
 }
 
 export async function GET(req: NextRequest) {
-  if (
-    !GOOGLE_OAUTH_CONFIG.clientId ||
-    !GOOGLE_OAUTH_CONFIG.clientSecret ||
-    GOOGLE_OAUTH_CONFIG.clientId.includes("your-google-client-id") ||
-    GOOGLE_OAUTH_CONFIG.clientSecret.includes("your-google-client-secret")
-  ) {
+  if (!isGoogleOAuthConfigured()) {
     return NextResponse.redirect(
       new URL("/auth/signin?error=google_not_configured", req.url)
     );
   }
   const state = crypto.randomBytes(24).toString("hex");
   const safeRedirect = getSafeRedirect(req.nextUrl.searchParams.get("redirect"));
-  const url = getGoogleAuthUrl(state);
+  const url = getGoogleAuthUrl(state, req.nextUrl.origin);
   const response = NextResponse.redirect(url);
   response.cookies.set("fi_oauth_state", state, {
     httpOnly: true,

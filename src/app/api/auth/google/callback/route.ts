@@ -1,7 +1,11 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
-import { exchangeGoogleCode, getGoogleUserInfo } from "@/lib/auth/google";
+import {
+  exchangeGoogleCode,
+  getGoogleUserInfo,
+  resolveGoogleAppUrl,
+} from "@/lib/auth/google";
 import { setSessionCookie } from "@/lib/auth/session";
 
 function timingSafeStateEqual(a: string, b: string): boolean {
@@ -17,7 +21,7 @@ function getSafeRedirect(raw: string | undefined): string | null {
 }
 
 export async function GET(req: NextRequest) {
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+  const appUrl = resolveGoogleAppUrl(req.nextUrl.origin);
   const { searchParams } = new URL(req.url);
   const code = searchParams.get("code");
   const error = searchParams.get("error");
@@ -46,7 +50,7 @@ export async function GET(req: NextRequest) {
 
   try {
     // Exchange code for tokens
-    const tokens = await exchangeGoogleCode(code);
+    const tokens = await exchangeGoogleCode(code, req.nextUrl.origin);
     if (!tokens) {
       return redirectWithClearedState(
         `${appUrl}/auth/signin?error=google_token_exchange_failed`

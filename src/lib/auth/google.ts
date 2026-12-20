@@ -3,6 +3,23 @@
 
 const appBaseUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, "");
 
+export function resolveGoogleAppUrl(requestOrigin?: string): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  if (requestOrigin) {
+    return requestOrigin.replace(/\/+$/, "");
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
+  return appBaseUrl;
+}
+
 export const GOOGLE_OAUTH_CONFIG = {
   clientId: process.env.GOOGLE_CLIENT_ID || "",
   clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
@@ -10,10 +27,22 @@ export const GOOGLE_OAUTH_CONFIG = {
   scopes: ["openid", "email", "profile"],
 };
 
-export function getGoogleAuthUrl(state: string): string {
+export function isGoogleOAuthConfigured(): boolean {
+  const clientId = process.env.GOOGLE_CLIENT_ID || "";
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET || "";
+  return Boolean(
+    clientId &&
+      clientSecret &&
+      !clientId.includes("your-google-client-id") &&
+      !clientSecret.includes("your-google-client-secret")
+  );
+}
+
+export function getGoogleAuthUrl(state: string, requestOrigin?: string): string {
+  const redirectUri = `${resolveGoogleAppUrl(requestOrigin)}/api/auth/google/callback`;
   const params = new URLSearchParams({
-    client_id: GOOGLE_OAUTH_CONFIG.clientId,
-    redirect_uri: GOOGLE_OAUTH_CONFIG.redirectUri,
+    client_id: process.env.GOOGLE_CLIENT_ID || GOOGLE_OAUTH_CONFIG.clientId,
+    redirect_uri: redirectUri,
     response_type: "code",
     scope: GOOGLE_OAUTH_CONFIG.scopes.join(" "),
     access_type: "offline",
@@ -23,18 +52,22 @@ export function getGoogleAuthUrl(state: string): string {
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 }
 
-export async function exchangeGoogleCode(code: string): Promise<{
+export async function exchangeGoogleCode(
+  code: string,
+  requestOrigin?: string
+): Promise<{
   accessToken: string;
   idToken: string;
 } | null> {
+  const redirectUri = `${resolveGoogleAppUrl(requestOrigin)}/api/auth/google/callback`;
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       code,
-      client_id: GOOGLE_OAUTH_CONFIG.clientId,
-      client_secret: GOOGLE_OAUTH_CONFIG.clientSecret,
-      redirect_uri: GOOGLE_OAUTH_CONFIG.redirectUri,
+      client_id: process.env.GOOGLE_CLIENT_ID || GOOGLE_OAUTH_CONFIG.clientId,
+      client_secret: process.env.GOOGLE_CLIENT_SECRET || GOOGLE_OAUTH_CONFIG.clientSecret,
+      redirect_uri: redirectUri,
       grant_type: "authorization_code",
     }),
   });
