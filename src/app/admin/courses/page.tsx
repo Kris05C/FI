@@ -12,11 +12,24 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminCoursesPage() {
   const courses = await prisma.course.findMany({
-    include: {
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      subtitle: true,
+      category: true,
+      level: true,
+      pricePaise: true,
+      refundWindowDays: true,
+      published: true,
+      thumbnailUrl: true,
+      instructorName: true,
       modules: {
-        include: { lessons: true },
+        select: {
+          _count: { select: { lessons: true } },
+        },
       },
-      enrolments: true,
+      _count: { select: { enrolments: true } },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -40,7 +53,7 @@ export default async function AdminCoursesPage() {
       <div className="space-y-4">
         {courses.map((course, idx) => {
           const totalLessons = course.modules.reduce(
-            (acc, m) => acc + m.lessons.length,
+            (acc, m) => acc + m._count.lessons,
             0
           );
 
@@ -80,7 +93,7 @@ export default async function AdminCoursesPage() {
                           <span>{course.modules.length} Modules • {totalLessons} Lessons</span>
                           <span>Refund Window: {course.refundWindowDays} days</span>
                           <span className="text-emerald-400 font-semibold">
-                            {course.enrolments.length} Enrolled Learners
+                            {course._count.enrolments} Enrolled Learners
                           </span>
                         </div>
                       </div>

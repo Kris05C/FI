@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser, setSessionCookie } from "@/lib/auth/session";
+import { generatePublicId } from "@/lib/ids";
 import bcrypt from "bcryptjs";
 
 export async function PATCH(req: NextRequest) {
@@ -10,7 +11,13 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      const parsed = await req.json();
+      body = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
     const { action } = body;
 
     if (action === "UPDATE_PROFILE") {
@@ -39,9 +46,13 @@ export async function PATCH(req: NextRequest) {
 
     if (action === "CHANGE_PASSWORD") {
       const { currentPassword, newPassword } = body;
-      if (!newPassword || String(newPassword).length < 8) {
+      if (
+        typeof newPassword !== "string" ||
+        newPassword.length < 8 ||
+        Buffer.byteLength(newPassword, "utf8") > 72
+      ) {
         return NextResponse.json(
-          { error: "New password must be at least 8 characters" },
+          { error: "New password must be between 8 and 72 bytes long" },
           { status: 400 }
         );
       }
@@ -52,7 +63,10 @@ export async function PATCH(req: NextRequest) {
       }
 
       if (dbUser.passwordHash) {
-        const valid = await bcrypt.compare(String(currentPassword || ""), dbUser.passwordHash);
+        const valid = await bcrypt.compare(
+          typeof currentPassword === "string" ? currentPassword : "",
+          dbUser.passwordHash
+        );
         if (!valid) {
           return NextResponse.json(
             { error: "Current password is incorrect" },
@@ -61,7 +75,7 @@ export async function PATCH(req: NextRequest) {
         }
       }
 
-      const passwordHash = await bcrypt.hash(String(newPassword), 10);
+      const passwordHash = await bcrypt.hash(newPassword, 10);
       await prisma.user.update({
         where: { id: session.id },
         data: { passwordHash },
@@ -81,8 +95,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "REQUEST_DELETION") {
-      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-      const publicTicketId = `TICK-${new Date().getFullYear()}-${randomSuffix}`;
+      const publicTicketId = generatePublicId("TICK");
 
       await prisma.supportTicket.create({
         data: {
@@ -90,7 +103,7 @@ export async function PATCH(req: NextRequest) {
           userId: session.id,
           name: session.name,
           email: session.email,
-          category: "DIRECT_FOUNDER",
+          category: "GENERAL",
           priority: "HIGH",
           subject: "Account Data Export & Deletion Request",
           message: `Authenticated user ${session.name} (${session.email}) requested account data export / deletion review.`,

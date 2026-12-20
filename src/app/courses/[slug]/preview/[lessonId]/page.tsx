@@ -130,13 +130,13 @@ export default async function LessonPreviewPage({
                       </div>
                       <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-indigo-300 mb-1">
                         <Sparkles className="w-3 h-3" />
-                        PREVIEW STREAM READY
+                        PREVIEW LESSON
                       </div>
                       <p className="text-base font-semibold font-display text-white">
-                        Interactive HD Stream: {lesson.title}
+                        {lesson.title}
                       </p>
                       <p className="text-xs text-slate-400 mt-1.5 max-w-md">
-                        Streamed via secure signed media tokens. Video player loaded with playback speed, captions, and code bookmarks.
+                        Video playback is not attached to this lesson yet. Review the lesson notes below.
                       </p>
                     </div>
                   </div>

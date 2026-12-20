@@ -10,7 +10,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }
 
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      const parsed = await req.json();
+      body = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
     const providerSubscriptionId = body.razorpay_subscription_id;
     const providerPaymentId = body.razorpay_payment_id;
     const signature = body.razorpay_signature;

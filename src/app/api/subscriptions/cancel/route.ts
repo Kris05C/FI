@@ -10,8 +10,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await req.json();
-    const subscriptionId = body.subscriptionId;
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
+
+    const subscriptionId =
+      body && typeof body === "object" ? (body as Record<string, unknown>).subscriptionId : undefined;
     if (typeof subscriptionId !== "string" || !subscriptionId) {
       return NextResponse.json({ error: "subscriptionId is required" }, { status: 400 });
     }
@@ -25,6 +32,26 @@ export async function POST(req: NextRequest) {
 
     if (!sub) {
       return NextResponse.json({ error: "Subscription not found" }, { status: 404 });
+    }
+
+    if (sub.status === "CANCELED" || sub.status === "COMPLETED" || sub.status === "FAILED") {
+      return NextResponse.json(
+        { error: "This subscription is already closed" },
+        { status: 409 }
+      );
+    }
+
+    if (sub.status === "CREATED" || sub.status === "AUTHENTICATED") {
+      const updatedPending = await prisma.subscription.update({
+        where: { id: sub.id },
+        data: {
+          status: "CANCELED",
+          cancelAtPeriodEnd: true,
+          canceledAt: new Date(),
+          checkoutLockUserId: null,
+        },
+      });
+      return NextResponse.json({ success: true, subscription: updatedPending });
     }
 
     if (sub.cancelAtPeriodEnd) {

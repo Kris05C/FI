@@ -14,7 +14,9 @@ export interface EmailResult {
   error?: string;
 }
 
-const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL?.trim() || "";
+function getSupportEmail(): string {
+  return process.env.SUPPORT_EMAIL?.trim() || "";
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -31,7 +33,13 @@ function getTransporter() {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
 
-  if (host && user && pass && !pass.includes("your-app-password")) {
+  if (
+    host &&
+    user &&
+    pass &&
+    !user.includes("example.com") &&
+    !pass.includes("your-app-password")
+  ) {
     return nodemailer.createTransport({
       host,
       port,
@@ -158,10 +166,11 @@ export async function sendSupportTicketEmails({
   subject: string;
   message: string;
 }): Promise<{ executiveResult: EmailResult; customerResult: EmailResult }> {
+  const supportEmail = getSupportEmail();
   const phoneDisplay = phone || "Not provided";
-  const executiveResult = SUPPORT_EMAIL
+  const executiveResult = supportEmail
     ? await sendEmail({
-        to: SUPPORT_EMAIL,
+        to: supportEmail,
         replyTo: email,
         subject: `[Fi Support ${ticketId}] [${priority}] ${subject} — ${name}`,
         html: buildAdminTicketHtml({
@@ -191,7 +200,7 @@ export async function sendSupportTicketEmails({
 
   <p style="font-size:14px;color:#cbd5e1;line-height:1.65;">
     Hello <strong>${escapeHtml(name)}</strong>,<br/><br/>
-    Your support ticket <strong style="color:#818cf8;">${escapeHtml(ticketId)}</strong> has been logged and routed to our
+    Your support ticket <strong style="color:#818cf8;">${escapeHtml(ticketId)}</strong> has been logged and routed to
     our support team. You can follow up by replying to this email or signing in to view your ticket.
   </p>
 
@@ -272,12 +281,13 @@ export async function sendRefundRequestAlertEmail({
   reason: string;
   details?: string;
 }): Promise<EmailResult> {
-  if (!SUPPORT_EMAIL) {
+  const supportEmail = getSupportEmail();
+  if (!supportEmail) {
     return { success: false, error: "SUPPORT_EMAIL is not configured" };
   }
 
   return sendEmail({
-    to: SUPPORT_EMAIL,
+    to: supportEmail,
     replyTo: customerEmail,
     subject: `[Fi Refund Desk ${refundId}] ${amountFormatted} — ${customerName}`,
     html: `

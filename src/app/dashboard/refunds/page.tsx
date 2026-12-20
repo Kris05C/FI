@@ -146,7 +146,7 @@ export default async function RefundCenterPage() {
 
                       <div
                         className={`p-3 rounded-xl border space-y-1 ${
-                          ["under_review", "approved", "processing", "refunded"].includes(req.status)
+                          ["under_review", "approved", "processing", "partially_refunded", "refunded", "failed"].includes(req.status)
                             ? "bg-slate-950 border-indigo-500/30 text-indigo-300"
                             : "bg-slate-950/40 border-slate-800/60 text-slate-500"
                         }`}
@@ -157,16 +157,22 @@ export default async function RefundCenterPage() {
 
                       <div
                         className={`p-3 rounded-xl border space-y-1 ${
-                          ["approved", "processing", "refunded"].includes(req.status)
+                          ["approved", "processing", "partially_refunded", "refunded"].includes(req.status)
                             ? "bg-slate-950 border-emerald-500/30 text-emerald-300"
-                            : req.status === "rejected"
+                            : req.status === "rejected" || req.status === "failed"
                             ? "bg-slate-950 border-rose-500/30 text-rose-300"
                             : "bg-slate-950/40 border-slate-800/60 text-slate-500"
                         }`}
                       >
                         <div className="font-medium">3. Admin Determination</div>
                         <div>
-                          {req.status === "rejected" ? "Rejected" : req.reviewedByUserId ? "Approved" : "Pending"}
+                          {req.status === "rejected"
+                            ? "Rejected"
+                            : req.status === "failed"
+                            ? "Provider Failed"
+                            : req.reviewedByUserId
+                            ? "Approved"
+                            : "Pending"}
                         </div>
                       </div>
 
@@ -174,12 +180,22 @@ export default async function RefundCenterPage() {
                         className={`p-3 rounded-xl border space-y-1 ${
                           req.status === "refunded"
                             ? "bg-slate-950 border-emerald-500/40 text-emerald-300"
+                            : req.status === "partially_refunded"
+                            ? "bg-slate-950 border-amber-500/40 text-amber-300"
+                            : req.status === "failed"
+                            ? "bg-slate-950 border-rose-500/30 text-rose-300"
                             : "bg-slate-950/40 border-slate-800/60 text-slate-500"
                         }`}
                       >
                         <div className="font-medium">4. Provider Settlement</div>
                         <div>
-                          {req.status === "refunded" ? "Settled to Bank/UPI" : "Awaiting Settlement"}
+                          {req.status === "refunded"
+                            ? "Settled to Bank/UPI"
+                            : req.status === "partially_refunded"
+                            ? "Partially Settled"
+                            : req.status === "failed"
+                            ? "Settlement Failed"
+                            : "Awaiting Settlement"}
                         </div>
                       </div>
                     </div>

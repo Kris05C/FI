@@ -38,7 +38,7 @@ export function ScrollReveal({
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+      { threshold: 0.01, rootMargin: "120px 0px 120px 0px" }
     );
 
     observer.observe(el);
@@ -46,24 +46,24 @@ export function ScrollReveal({
   }, []);
 
   const hiddenTransforms: Record<string, string> = {
-    up: "opacity-0 translate-y-7 blur-[2px]",
-    down: "opacity-0 -translate-y-7 blur-[2px]",
-    left: "opacity-0 -translate-x-7",
-    right: "opacity-0 translate-x-7",
-    scale: "opacity-0 scale-[0.94]",
-    cinema: "opacity-0 translate-y-8 scale-[0.96] blur-[4px]",
+    up: "opacity-0 translate-y-4",
+    down: "opacity-0 -translate-y-4",
+    left: "opacity-0 -translate-x-4",
+    right: "opacity-0 translate-x-4",
+    scale: "opacity-0 scale-[0.97]",
+    cinema: "opacity-0 translate-y-4 scale-[0.98]",
   };
 
   return (
     <div
       ref={ref}
       style={{
-        transitionDelay: `${delay}ms`,
+        transitionDelay: `${Math.min(delay, 180)}ms`,
         transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
       }}
-      className={`transition-all duration-700 ${
+      className={`transition-all duration-300 ${
         visible
-          ? "opacity-100 translate-y-0 translate-x-0 scale-100 blur-0"
+          ? "opacity-100 translate-y-0 translate-x-0 scale-100"
           : hiddenTransforms[direction]
       } ${className}`}
     >
@@ -260,29 +260,42 @@ export function CinematicBackdrop() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (window.matchMedia("(hover: none)").matches) return;
 
+    let rafId = 0;
+    let latestX = 0;
+    let latestY = 0;
+
     const onMove = (e: MouseEvent) => {
-      const el = spotlightRef.current;
-      if (!el) return;
-      el.style.background = `radial-gradient(620px circle at ${e.clientX}px ${e.clientY}px, rgba(99, 102, 241, 0.065), transparent 65%)`;
+      latestX = e.clientX;
+      latestY = e.clientY;
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        const el = spotlightRef.current;
+        if (!el) return;
+        el.style.background = `radial-gradient(620px circle at ${latestX}px ${latestY}px, rgba(99, 102, 241, 0.065), transparent 65%)`;
+      });
     };
 
     window.addEventListener("mousemove", onMove, { passive: true });
-    return () => window.removeEventListener("mousemove", onMove);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (
     <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden z-0">
       {/* Ambient Aurora Orbs */}
       <div
-        className="absolute -top-48 left-1/4 w-[620px] h-[620px] rounded-full blur-[130px] opacity-20 animate-float-slow"
+        className="absolute -top-48 left-1/4 w-[520px] h-[520px] rounded-full blur-[90px] opacity-20 animate-float-slow will-change-transform"
         style={{ background: "radial-gradient(circle, rgba(99,102,241,0.55) 0%, transparent 70%)" }}
       />
       <div
-        className="absolute top-1/3 -right-40 w-[520px] h-[520px] rounded-full blur-[130px] opacity-15 animate-float-slow delay-400"
+        className="absolute top-1/3 -right-40 w-[440px] h-[440px] rounded-full blur-[90px] opacity-15 animate-float-slow delay-400 will-change-transform"
         style={{ background: "radial-gradient(circle, rgba(139,92,246,0.5) 0%, transparent 70%)" }}
       />
       <div
-        className="absolute -bottom-48 left-1/3 w-[540px] h-[540px] rounded-full blur-[140px] opacity-15 animate-float-slow delay-700"
+        className="absolute -bottom-48 left-1/3 w-[460px] h-[460px] rounded-full blur-[96px] opacity-15 animate-float-slow delay-700 will-change-transform"
         style={{ background: "radial-gradient(circle, rgba(16,185,129,0.45) 0%, transparent 70%)" }}
       />
       {/* Interactive Cursor Ambient Glow */}
@@ -312,6 +325,7 @@ export function Ambient3DCanvas({
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     let t = 0;
+    let inView = true;
 
     const palette = {
       indigo: { primary: "129, 140, 248", secondary: "52, 211, 153" },
@@ -332,7 +346,7 @@ export function Ambient3DCanvas({
     const resize = () => {
       const parent = canvas.parentElement;
       if (!parent) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = parent.clientWidth * dpr;
       canvas.height = parent.clientHeight * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -342,6 +356,7 @@ export function Ambient3DCanvas({
     window.addEventListener("resize", resize);
 
     const draw = () => {
+      raf = 0;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       ctx.clearRect(0, 0, w, h);
@@ -402,12 +417,32 @@ export function Ambient3DCanvas({
         ctx.fill();
       });
 
-      if (!reduced) raf = requestAnimationFrame(draw);
+      if (!reduced && inView && !document.hidden) raf = requestAnimationFrame(draw);
     };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        inView = Boolean(entries[0]?.isIntersecting);
+        if (inView && !reduced && !raf && !document.hidden) {
+          raf = requestAnimationFrame(draw);
+        }
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(canvas);
+
+    const onVisibility = () => {
+      if (!document.hidden && inView && !reduced && !raf) {
+        raf = requestAnimationFrame(draw);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     draw();
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", resize);
     };
   }, [variant]);

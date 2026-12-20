@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { prisma } from "@/lib/db/prisma";
+import { prisma, isPostgresUrlConfigured } from "@/lib/db/prisma";
 import { formatPaise } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -38,9 +38,9 @@ export default async function CoursesCataloguePage({
 
   if (q) {
     whereClause.OR = [
-      { title: { contains: q } },
-      { description: { contains: q } },
-      { subtitle: { contains: q } },
+      { title: { contains: q, mode: "insensitive" } },
+      { description: { contains: q, mode: "insensitive" } },
+      { subtitle: { contains: q, mode: "insensitive" } },
     ];
   }
 
@@ -53,28 +53,53 @@ export default async function CoursesCataloguePage({
       ? ({ durationHours: "desc" } as const)
       : ({ createdAt: "desc" } as const);
 
-  const courses = await prisma.course.findMany({
-    where: whereClause,
-    orderBy,
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      subtitle: true,
-      category: true,
-      level: true,
-      durationHours: true,
-      pricePaise: true,
-      originalPricePaise: true,
-      thumbnailUrl: true,
-      instructorName: true,
-      modules: {
+  let courses: Array<{
+    id: string;
+    slug: string;
+    title: string;
+    subtitle: string;
+    category: string;
+    level: string;
+    durationHours: number;
+    pricePaise: number;
+    originalPricePaise: number;
+    thumbnailUrl: string;
+    instructorName: string;
+    modules: { _count: { lessons: number } }[];
+  }> = [];
+  let catalogUnavailable = false;
+
+  if (!isPostgresUrlConfigured()) {
+    catalogUnavailable = true;
+  } else {
+    try {
+      courses = await prisma.course.findMany({
+        where: whereClause,
+        orderBy,
         select: {
-          _count: { select: { lessons: true } },
+          id: true,
+          slug: true,
+          title: true,
+          subtitle: true,
+          category: true,
+          level: true,
+          durationHours: true,
+          pricePaise: true,
+          originalPricePaise: true,
+          thumbnailUrl: true,
+          instructorName: true,
+          modules: {
+            select: {
+              _count: { select: { lessons: true } },
+            },
+          },
         },
-      },
-    },
-  });
+      });
+    } catch (err) {
+      catalogUnavailable = true;
+      console.error("[CoursesCataloguePage] Failed to load courses:", err);
+    }
+  }
 
   const buildFilterHref = (nextCat: string) => {
     const sp = new URLSearchParams();
@@ -220,17 +245,23 @@ export default async function CoursesCataloguePage({
         {courses.length === 0 ? (
           <div className="text-center py-20 glass-card rounded-2xl p-8">
             <BookOpen className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-white">No courses found</h3>
+            <h3 className="text-lg font-semibold text-white">
+              {catalogUnavailable ? "Course catalog temporarily unavailable" : "No courses found"}
+            </h3>
             <p className="text-sm text-slate-400 mt-1 max-w-sm mx-auto">
-              Try adjusting your search terms or filters to find what you are looking for.
+              {catalogUnavailable
+                ? "The database connection is currently unavailable. Please verify your database settings and try again."
+                : "Try adjusting your search terms or filters to find what you are looking for."}
             </p>
-            <div className="mt-6">
-              <Link href="/courses">
-                <Button variant="secondary" size="sm">
-                  Clear Filters
-                </Button>
-              </Link>
-            </div>
+            {!catalogUnavailable && (
+              <div className="mt-6">
+                <Link href="/courses">
+                  <Button variant="secondary" size="sm">
+                    Clear Filters
+                  </Button>
+                </Link>
+              </div>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">

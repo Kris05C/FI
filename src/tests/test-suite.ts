@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { formatPaise, maskUpi, maskCard, formatCsvCell } from "@/lib/formatters";
+import { generatePublicId } from "@/lib/ids";
 import {
   canAccessAdmin,
   canManageRefunds,
@@ -54,6 +55,10 @@ async function runAcceptanceTests() {
   assert(maskCard("4111111111114242") === "•••• 4242", "Card masked with bullet points and last 4 only");
   assert(formatCsvCell("=CMD('calc')") === "'=CMD('calc')", "CSV cell neutralizes formula injection prefix");
   assert(formatCsvCell("+SUM(A1:A2)") === "'+SUM(A1:A2)", "CSV cell neutralizes leading plus sign");
+
+  const orderIdA = generatePublicId("ORD");
+  const orderIdB = generatePublicId("ORD");
+  assert(/^ORD-\d{4}-[A-F0-9]{8}$/.test(orderIdA) && orderIdA !== orderIdB, "Public ID generator produces unique high-entropy IDs");
 
   const oauthUrl = new URL(getGoogleAuthUrl("csrf_state_token_123"));
   assert(oauthUrl.searchParams.get("state") === "csrf_state_token_123", "Google OAuth URL includes CSRF state parameter");

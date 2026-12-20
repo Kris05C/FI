@@ -87,7 +87,9 @@ function SignInForm() {
 
   const handleGoogleSignIn = () => {
     setGoogleLoading(true);
-    window.location.href = "/api/auth/google";
+    window.location.href = redirectTarget
+      ? `/api/auth/google?redirect=${encodeURIComponent(redirectTarget)}`
+      : "/api/auth/google";
   };
 
   const signUpHref = redirectTarget

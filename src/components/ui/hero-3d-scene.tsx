@@ -122,11 +122,12 @@ export function Hero3DScene() {
 
     let animId = 0;
     let angle = 0;
+    let inView = true;
 
     const resize = () => {
       const parent = canvas.parentElement;
       if (!parent) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = parent.clientWidth;
       const h = parent.clientHeight;
       canvas.width = w * dpr;
@@ -138,6 +139,7 @@ export function Hero3DScene() {
     window.addEventListener("resize", resize);
 
     const drawFrame = () => {
+      animId = 0;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       ctx.clearRect(0, 0, w, h);
@@ -311,15 +313,35 @@ export function Hero3DScene() {
         ctx.fill();
       });
 
-      if (!reducedMotion) {
+      if (!reducedMotion && inView && !document.hidden) {
         animId = requestAnimationFrame(drawFrame);
       }
     };
 
+    const observer = new IntersectionObserver(
+      (entries) => {
+        inView = Boolean(entries[0]?.isIntersecting);
+        if (inView && !reducedMotion && !animId && !document.hidden) {
+          animId = requestAnimationFrame(drawFrame);
+        }
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(canvas);
+
+    const onVisibility = () => {
+      if (!document.hidden && inView && !reducedMotion && !animId) {
+        animId = requestAnimationFrame(drawFrame);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     drawFrame();
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId) cancelAnimationFrame(animId);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", resize);
     };
   }, []);

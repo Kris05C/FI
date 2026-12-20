@@ -47,9 +47,9 @@ export const metadata: Metadata = {
     "Fi platform",
     BRAND_CONFIG.founderName,
   ],
-  authors: [{ name: "Krishna Chaurasiya", url: `${APP_URL}/about` }],
-  creator: "Krishna Chaurasiya",
-  publisher: "Fi",
+  authors: [{ name: BRAND_CONFIG.founderName, url: `${APP_URL}/about` }],
+  creator: BRAND_CONFIG.founderName,
+  publisher: BRAND_CONFIG.name,
   robots: {
     index: true,
     follow: true,
@@ -78,7 +78,6 @@ export const metadata: Metadata = {
     description:
       "AI subscriptions and technology courses for learners adapting to a changing technology landscape.",
     images: [`${APP_URL}/og-image.png`],
-    creator: "@fi_platform",
   },
   icons: {
     icon: [

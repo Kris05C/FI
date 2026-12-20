@@ -279,6 +279,15 @@ export function PaymentView({ item, userEmail, userName }: PaymentViewProps) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to create order");
 
+      if (data.freeEnrolment) {
+        setOrderId(data.order?.publicOrderId || null);
+        setIsDemoOrder(false);
+        setSuccess(true);
+        setLoading(false);
+        router.refresh();
+        return;
+      }
+
       const checkout = data.checkout || data.subscriptionCheckout;
 
       // Sandbox Demo Checkout Boundary

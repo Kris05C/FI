@@ -1,10 +1,12 @@
 // Google OAuth configuration
 // Uses googleapis to handle OAuth2 flow
 
+const appBaseUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+
 export const GOOGLE_OAUTH_CONFIG = {
   clientId: process.env.GOOGLE_CLIENT_ID || "",
   clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
-  redirectUri: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/auth/google/callback`,
+  redirectUri: `${appBaseUrl}/api/auth/google/callback`,
   scopes: ["openid", "email", "profile"],
 };
 

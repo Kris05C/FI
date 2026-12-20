@@ -2,8 +2,9 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { prisma } from "@/lib/db/prisma";
+import { prisma, isPostgresUrlConfigured } from "@/lib/db/prisma";
 import { formatPaise } from "@/lib/formatters";
+import { BRAND_CONFIG } from "@/config/brand";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -114,15 +115,29 @@ const faqs = [
 ];
 
 export default async function HomePage() {
-  const featuredCourses = await prisma.course.findMany({
-    where: { published: true },
-    take: 3,
-    orderBy: { createdAt: "desc" },
-  });
+  let featuredCourses: Awaited<ReturnType<typeof prisma.course.findMany>> = [];
+  let popularPlan: Awaited<ReturnType<typeof prisma.plan.findUnique>> = null;
+  let catalogUnavailable = false;
 
-  const popularPlan = await prisma.plan.findUnique({
-    where: { slug: "pro" },
-  });
+  if (!isPostgresUrlConfigured()) {
+    catalogUnavailable = true;
+  } else {
+    try {
+      [featuredCourses, popularPlan] = await Promise.all([
+        prisma.course.findMany({
+          where: { published: true },
+          take: 3,
+          orderBy: { createdAt: "desc" },
+        }),
+        prisma.plan.findUnique({
+          where: { slug: "pro" },
+        }),
+      ]);
+    } catch (err) {
+      catalogUnavailable = true;
+      console.error("[HomePage] Failed to load catalog preview:", err);
+    }
+  }
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -153,7 +168,7 @@ export default async function HomePage() {
                 AI subscriptions and technology courses for learners adapting to
                 changing tools and engineering practices. Founded by{" "}
                 <Link href="/about" className="text-indigo-400 hover:text-indigo-300 hover:underline font-medium transition-colors">
-                  Krishna Chaurasiya
+                  {BRAND_CONFIG.founderName}
                 </Link>
                 .
               </p>
@@ -233,8 +248,10 @@ export default async function HomePage() {
           </ScrollReveal>
 
           {featuredCourses.length === 0 ? (
-            <div className="text-center py-16 text-slate-500">
-              Courses are being prepared. Check back soon!
+            <div className="text-center py-16 text-slate-400 glass-card rounded-2xl p-8 max-w-xl mx-auto">
+              {catalogUnavailable
+                ? "Course catalog is temporarily unavailable while connecting to the database. Please refresh shortly."
+                : "Courses are being prepared. Check back soon!"}
             </div>
           ) : (
             <div className="grid md:grid-cols-3 gap-7">
@@ -332,7 +349,7 @@ export default async function HomePage() {
                 Everything you need to level up
               </h2>
               <p className="mt-3 text-slate-400 max-w-2xl mx-auto">
-                A complete learning ecosystem — from                 Technology courses to AI tools that grow with you.
+                A complete learning ecosystem — from technology courses to AI tools that grow with you.
               </p>
             </div>
           </ScrollReveal>
@@ -443,7 +460,7 @@ export default async function HomePage() {
               Ready to build production-grade systems?
             </h2>
             <p className="text-slate-400 mb-8 text-base">
-              Join thousands of engineers levelling up with Fi — start for free today.
+              Explore our technology courses and AI subscription plans — start with a free account today.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/auth/signup">

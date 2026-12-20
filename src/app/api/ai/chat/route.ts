@@ -3,6 +3,13 @@ import { getSessionUser } from "@/lib/auth/session";
 import { processAICall } from "@/lib/ai/gateway";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
+const ALLOWED_SERVICES = new Set([
+  "AI_CHAT",
+  "AI_CODE_REVIEW",
+  "CODE_REVIEW",
+  "TUTOR_CHAT",
+]);
+
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser();
@@ -18,7 +25,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { prompt, service = "CODE_REVIEW" } = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
+
+    const { prompt, service } = (body && typeof body === "object" ? body : {}) as {
+      prompt?: unknown;
+      service?: unknown;
+    };
+
     if (!prompt || typeof prompt !== "string" || !prompt.trim()) {
       return NextResponse.json({ error: "Prompt is required" }, { status: 400 });
     }
@@ -30,14 +48,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const safeService =
+      typeof service === "string" && ALLOWED_SERVICES.has(service)
+        ? service
+        : "AI_CHAT";
+
     const result = await processAICall({
       userId: user.id,
-      service,
+      service: safeService,
       prompt: prompt.trim(),
     });
 
     if (!result.success) {
-      return NextResponse.json({ error: result.error }, { status: 429 });
+      return NextResponse.json(
+        { error: result.error },
+        { status: result.statusCode || 429 }
+      );
     }
 
     return NextResponse.json({

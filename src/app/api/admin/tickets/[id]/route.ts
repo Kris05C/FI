@@ -20,9 +20,17 @@ export async function PATCH(
     }
 
     const { id } = await params;
-    const { status, adminNote } = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
+    const { status, adminNote } = (
+      body && typeof body === "object" ? body : {}
+    ) as { status?: unknown; adminNote?: unknown };
 
-    if (!status || !VALID_STATUSES.includes(status)) {
+    if (typeof status !== "string" || !VALID_STATUSES.includes(status)) {
       return NextResponse.json(
         { error: `Status must be one of: ${VALID_STATUSES.join(", ")}` },
         { status: 400 }

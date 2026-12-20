@@ -9,9 +9,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { courseId, lessonId, completed } = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
 
-    if (!courseId || !lessonId) {
+    const { courseId, lessonId, completed } = (
+      body && typeof body === "object" ? body : {}
+    ) as {
+      courseId?: unknown;
+      lessonId?: unknown;
+      completed?: unknown;
+    };
+
+    if (typeof courseId !== "string" || !courseId || typeof lessonId !== "string" || !lessonId) {
       return NextResponse.json(
         { error: "courseId and lessonId are required" },
         { status: 400 }

@@ -71,7 +71,9 @@ function SignUpForm() {
 
   const handleGoogleSignUp = () => {
     setGoogleLoading(true);
-    window.location.href = "/api/auth/google";
+    window.location.href = redirectTarget
+      ? `/api/auth/google?redirect=${encodeURIComponent(redirectTarget)}`
+      : "/api/auth/google";
   };
 
   const signInHref = redirectTarget
@@ -106,7 +108,7 @@ function SignUpForm() {
             <CardHeader className="pb-2">
               <CardTitle className="text-lg">Create your account</CardTitle>
               <CardDescription>
-                Join thousands of engineers mastering production full-stack systems and AI.
+                Create a learner account to access courses, track progress, and use Fi AI tools.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">

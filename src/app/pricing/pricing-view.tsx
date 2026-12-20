@@ -49,14 +49,15 @@ export function PricingView({
 
   const handleSelectPlan = (plan: PlanItem) => {
     if (!isLoggedIn) {
-      router.push(`/auth/signin?redirect=/payment?planId=${plan.id}&interval=${interval}`);
+      const target = `/payment?planId=${encodeURIComponent(plan.id)}&interval=${encodeURIComponent(interval)}`;
+      router.push(`/auth/signin?redirect=${encodeURIComponent(target)}`);
       return;
     }
     if (plan.slug === "free") {
       router.push("/dashboard");
       return;
     }
-    router.push(`/payment?planId=${plan.id}&interval=${interval}`);
+    router.push(`/payment?planId=${encodeURIComponent(plan.id)}&interval=${encodeURIComponent(interval)}`);
   };
 
   return (

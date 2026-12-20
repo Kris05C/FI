@@ -15,7 +15,12 @@ export default async function PaymentPage({
   const params = await searchParams;
   const user = await getSessionUser();
   if (!user) {
-    redirect("/auth/signin?redirect=/payment");
+    const qs = new URLSearchParams();
+    if (params.courseId) qs.set("courseId", params.courseId);
+    if (params.planId) qs.set("planId", params.planId);
+    if (params.interval) qs.set("interval", params.interval);
+    const target = qs.toString() ? `/payment?${qs.toString()}` : "/payment";
+    redirect(`/auth/signin?redirect=${encodeURIComponent(target)}`);
   }
 
   let item: {
@@ -57,13 +62,18 @@ export default async function PaymentPage({
     if (!plan) redirect("/pricing");
 
     const interval = params.interval === "YEARLY" ? "YEARLY" : "MONTHLY";
+    const pricePaise =
+      interval === "YEARLY" ? plan.yearlyPricePaise : plan.monthlyPricePaise;
+    if (pricePaise <= 0) {
+      redirect("/dashboard/ai-plan");
+    }
+
     item = {
       type: "PLAN_SUBSCRIPTION",
       id: plan.id,
       title: plan.name,
       description: plan.description,
-      pricePaise:
-        interval === "YEARLY" ? plan.yearlyPricePaise : plan.monthlyPricePaise,
+      pricePaise,
       interval,
     };
   } else {

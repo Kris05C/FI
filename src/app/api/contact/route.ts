@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { sendSupportTicketEmails } from "@/lib/email/mailer";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { generatePublicId } from "@/lib/ids";
 
 const VALID_CATEGORIES = [
   "BILLING",
@@ -49,7 +50,13 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await getSessionUser();
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      const parsed = await req.json();
+      body = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
     const {
       name,
       email,
@@ -59,7 +66,16 @@ export async function POST(req: NextRequest) {
       subject,
       message,
       website, // Honeypot anti-spam field
-    } = body;
+    } = body as {
+      name?: string;
+      email?: string;
+      phone?: string;
+      category?: string;
+      priority?: string;
+      subject?: string;
+      message?: string;
+      website?: string;
+    };
 
     // Silent anti-spam trap if automated bot fills hidden field
     if (website && String(website).trim().length > 0) {
@@ -85,15 +101,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const safeCategory = VALID_CATEGORIES.includes(category)
-      ? category
-      : "COURSE_CONTENT";
+    const safeCategory =
+      typeof category === "string" && VALID_CATEGORIES.includes(category)
+        ? category
+        : "COURSE_CONTENT";
     const safePriority = VALID_PRIORITIES.includes(String(priority).toUpperCase())
       ? String(priority).toUpperCase()
       : "MEDIUM";
 
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const publicTicketId = `TICK-${new Date().getFullYear()}-${randomSuffix}`;
+    const publicTicketId = generatePublicId("TICK");
 
     // 1. Persist support ticket to database
     const ticket = await prisma.supportTicket.create({

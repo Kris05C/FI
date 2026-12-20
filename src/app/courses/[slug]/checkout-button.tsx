@@ -18,11 +18,12 @@ export function CourseCheckoutButton({
   const router = useRouter();
 
   const handleEnrol = () => {
+    const target = `/payment?courseId=${encodeURIComponent(courseId)}`;
     if (!isLoggedIn) {
-      router.push(`/auth/signin?redirect=/payment?courseId=${courseId}`);
+      router.push(`/auth/signin?redirect=${encodeURIComponent(target)}`);
       return;
     }
-    router.push(`/payment?courseId=${courseId}`);
+    router.push(target);
   };
 
   return (

@@ -142,7 +142,7 @@ async function main() {
   for (const p of plansData) {
     createdPlans[p.slug] = await prisma.plan.create({ data: p });
   }
-  console.log("✓ Created 4 AI subscription plans");
+  console.log(`✓ Created ${plansData.length} AI subscription plans`);
 
   // 4. Technology Courses
   const c1 = await prisma.course.create({
@@ -313,7 +313,7 @@ async function main() {
     data: {
       userId: learnerUser.id,
       courseId: c1.id,
-      progressRate: 50,
+      progressRate: 20,
       progress: {
         create: [
           {

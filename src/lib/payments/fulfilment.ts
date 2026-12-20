@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { cancelRazorpaySubscription } from "@/lib/payments/razorpay-subscriptions";
 
 export async function fulfilCompletedOrder(orderId: string) {
   const order = await prisma.order.findUnique({
@@ -39,18 +40,32 @@ export async function fulfilCompletedOrder(orderId: string) {
 
     if (item.planId) {
       const interval = order.billingInterval === "YEARLY" ? "YEARLY" : "MONTHLY";
-      const existingSamePlan = await prisma.subscription.findFirst({
+      const existingSamePlanAndInterval = await prisma.subscription.findFirst({
         where: {
           userId: order.userId,
           planId: item.planId,
+          interval,
           status: "ACTIVE",
+          currentPeriodEnd: { gt: new Date() },
         },
       });
-      if (!existingSamePlan) {
+      if (!existingSamePlanAndInterval) {
+        const priorActiveSubs = await prisma.subscription.findMany({
+          where: { userId: order.userId, status: "ACTIVE" },
+          select: { id: true, providerSubId: true },
+        });
+        for (const oldSub of priorActiveSubs) {
+          if (oldSub.providerSubId) {
+            await cancelRazorpaySubscription(oldSub.providerSubId).catch((err) =>
+              console.error("[Fulfilment] Failed to cancel prior Razorpay subscription:", err)
+            );
+          }
+        }
+
         // Supersede any prior active plan subscription when upgrading/switching
         await prisma.subscription.updateMany({
           where: { userId: order.userId, status: "ACTIVE" },
-          data: { status: "CANCELED", canceledAt: new Date() },
+          data: { status: "CANCELED", canceledAt: new Date(), checkoutLockUserId: null },
         });
 
         const periodDays = interval === "YEARLY" ? 365 : 30;
@@ -74,6 +89,59 @@ export async function fulfilCompletedOrder(orderId: string) {
           },
         });
       }
+    }
+  }
+}
+
+/**
+ * Revokes course enrolment or active subscription access when an order is fully refunded.
+ */
+export async function revokeRefundedOrderAccess(orderId: string) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { items: true },
+  });
+  if (!order) return;
+
+  for (const item of order.items) {
+    if (item.courseId) {
+      await prisma.enrolment.deleteMany({
+        where: {
+          userId: order.userId,
+          courseId: item.courseId,
+        },
+      });
+    }
+
+    if (item.planId) {
+      const activeSubs = await prisma.subscription.findMany({
+        where: {
+          userId: order.userId,
+          planId: item.planId,
+          status: { in: ["ACTIVE", "PAST_DUE", "AUTHENTICATED"] },
+        },
+        select: { id: true, providerSubId: true },
+      });
+      for (const sub of activeSubs) {
+        if (sub.providerSubId) {
+          await cancelRazorpaySubscription(sub.providerSubId).catch((err) =>
+            console.error("[Refund Revoke] Failed to cancel Razorpay subscription:", err)
+          );
+        }
+      }
+      await prisma.subscription.updateMany({
+        where: {
+          userId: order.userId,
+          planId: item.planId,
+          status: { in: ["ACTIVE", "PAST_DUE", "AUTHENTICATED"] },
+        },
+        data: {
+          status: "CANCELED",
+          canceledAt: new Date(),
+          cancelAtPeriodEnd: true,
+          checkoutLockUserId: null,
+        },
+      });
     }
   }
 }

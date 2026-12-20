@@ -110,8 +110,13 @@ export default async function AdminTicketsPage() {
             const meta = statusMeta[t.status] || statusMeta.OPEN;
             const StatusIcon = meta.icon;
             const categoryLabel = categoryLabels[t.category] || t.category;
-            const whatsappUrl = t.phone
-              ? `https://wa.me/91${t.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+            const phoneDigits = t.phone ? t.phone.replace(/\D/g, "") : "";
+            const waNumber =
+              phoneDigits.length === 10
+                ? `91${phoneDigits}`
+                : phoneDigits;
+            const whatsappUrl = waNumber
+              ? `https://wa.me/${waNumber}?text=${encodeURIComponent(
                   `Hello ${t.name}, this is the Fi team regarding your support ticket ${t.publicTicketId} — "${t.subject}".`
                 )}`
               : null;

@@ -25,7 +25,12 @@ function getCredentials() {
   const keyId = process.env.RAZORPAY_KEY_ID || "";
   const keySecret = process.env.RAZORPAY_KEY_SECRET || "";
 
-  if (!keyId || !keySecret) {
+  if (
+    !keyId ||
+    !keySecret ||
+    keyId.includes("placeholder") ||
+    keySecret.includes("placeholder")
+  ) {
     throw new Error("Razorpay subscription credentials are not configured.");
   }
 

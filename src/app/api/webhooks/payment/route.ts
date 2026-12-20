@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/db/prisma";
-import { fulfilCompletedOrder } from "@/lib/payments/fulfilment";
+import { fulfilCompletedOrder, revokeRefundedOrderAccess } from "@/lib/payments/fulfilment";
+import { cancelRazorpaySubscription } from "@/lib/payments/razorpay-subscriptions";
 
 function dateFromUnixSeconds(value: unknown): Date | null {
   return typeof value === "number" && Number.isFinite(value)
@@ -85,6 +86,22 @@ async function processSubscriptionEvent(event: any) {
     return;
   }
 
+  if (eventType === "subscription.resumed") {
+    const periodEnd =
+      dateFromUnixSeconds(entity.current_end) || subscription.currentPeriodEnd;
+    if (periodEnd.getTime() > Date.now()) {
+      await prisma.subscription.update({
+        where: { id: subscription.id },
+        data: {
+          providerSubId: providerSubscriptionId,
+          status: "ACTIVE",
+          currentPeriodEnd: periodEnd,
+        },
+      });
+    }
+    return;
+  }
+
   if (eventType !== "subscription.charged") {
     return;
   }
@@ -114,13 +131,28 @@ async function processSubscriptionEvent(event: any) {
   const periodEnd =
     dateFromUnixSeconds(entity.current_end) ||
     getSubscriptionPeriodEnd(periodStart, subscription.interval);
+  const priorActiveSubs = await prisma.subscription.findMany({
+    where: {
+      userId: subscription.userId,
+      status: "ACTIVE",
+      id: { not: subscription.id },
+    },
+    select: { id: true, providerSubId: true },
+  });
+  for (const oldSub of priorActiveSubs) {
+    if (oldSub.providerSubId) {
+      await cancelRazorpaySubscription(oldSub.providerSubId).catch((err) =>
+        console.error("[Webhook] Failed to cancel prior Razorpay subscription:", err)
+      );
+    }
+  }
   await prisma.subscription.updateMany({
     where: {
       userId: subscription.userId,
       status: "ACTIVE",
       id: { not: subscription.id },
     },
-    data: { status: "CANCELED", canceledAt: new Date() },
+    data: { status: "CANCELED", canceledAt: new Date(), checkoutLockUserId: null },
   });
   await prisma.subscription.update({
     where: { id: subscription.id },
@@ -218,7 +250,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
     }
 
-    const event = JSON.parse(rawBody);
+    let event: any;
+    try {
+      event = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ error: "Malformed webhook JSON" }, { status: 400 });
+    }
     const eventId = event.id;
     const eventType = event.event;
 
@@ -290,12 +327,19 @@ export async function POST(req: NextRequest) {
             },
           });
 
-          if (payment.order.status !== "COMPLETED") {
-            await prisma.order.update({
-              where: { id: payment.orderId },
+          if (
+            !["COMPLETED", "REFUNDED", "PARTIALLY_REFUNDED"].includes(payment.order.status)
+          ) {
+            const transitioned = await prisma.order.updateMany({
+              where: {
+                id: payment.orderId,
+                status: { notIn: ["COMPLETED", "REFUNDED", "PARTIALLY_REFUNDED"] },
+              },
               data: { status: "COMPLETED" },
             });
-            await fulfilCompletedOrder(payment.orderId);
+            if (transitioned.count > 0) {
+              await fulfilCompletedOrder(payment.orderId);
+            }
           }
         }
       }
@@ -331,7 +375,7 @@ export async function POST(req: NextRequest) {
           where: { providerRefundId: refundId },
           include: { refundRequest: { include: { order: true } } },
         });
-        if (tx) {
+        if (tx && tx.status !== "COMPLETED") {
           await prisma.refundTransaction.update({
             where: { id: tx.id },
             data: { status: "COMPLETED" },
@@ -354,6 +398,18 @@ export async function POST(req: NextRequest) {
             data: {
               status: isFull ? "REFUNDED" : "PARTIALLY_REFUNDED",
               refundedAmountPaise: totalRefunded,
+            },
+          });
+          if (isFull) {
+            await revokeRefundedOrderAccess(reqRec.orderId);
+          }
+          await prisma.notification.create({
+            data: {
+              userId: reqRec.userId,
+              title: "Refund Completed",
+              message: `Your refund ${reqRec.publicRefundId} for ${reqRec.order.publicOrderId} has been settled by the payment provider.`,
+              type: "REFUND_UPDATE",
+              linkUrl: "/dashboard/refunds",
             },
           });
         }

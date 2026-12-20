@@ -2,6 +2,7 @@
 
 import React from "react";
 import { formatPaise, formatDateTime } from "@/lib/formatters";
+import { BRAND_CONFIG } from "@/config/brand";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { CheckCircle2, Clock, AlertCircle, Download, HelpCircle, ShieldCheck } from "lucide-react";
@@ -67,8 +68,18 @@ export function ReceiptCard({
               Official Tax Invoice & Receipt
             </span>
             <h4 className="text-sm font-semibold text-slate-200">
-              FI Learning Technologies
+              {BRAND_CONFIG.legalName}
             </h4>
+            {BRAND_CONFIG.gstin && (
+              <div className="text-[11px] font-mono text-slate-400">
+                GSTIN: {BRAND_CONFIG.gstin}
+              </div>
+            )}
+            {BRAND_CONFIG.businessAddress && (
+              <div className="text-[11px] text-slate-500 max-w-xs">
+                {BRAND_CONFIG.businessAddress}
+              </div>
+            )}
           </div>
         </div>
         <div className="text-right">

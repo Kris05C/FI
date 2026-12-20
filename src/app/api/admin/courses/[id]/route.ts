@@ -14,14 +14,20 @@ export async function PATCH(
     }
 
     const { id } = await params;
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      const parsed = await req.json();
+      body = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
 
     const existing = await prisma.course.findUnique({ where: { id } });
     if (!existing) {
       return NextResponse.json({ error: "Course not found" }, { status: 404 });
     }
 
-    const data: Record<string, any> = {};
+    const data: Record<string, string | number | boolean> = {};
     if (typeof body.published === "boolean") {
       data.published = body.published;
     }
@@ -31,11 +37,15 @@ export async function PATCH(
     if (typeof body.subtitle === "string" && body.subtitle.trim()) {
       data.subtitle = body.subtitle.trim();
     }
-    if (typeof body.priceRupees === "number" && body.priceRupees >= 0) {
+    if (typeof body.priceRupees === "number" && Number.isFinite(body.priceRupees) && body.priceRupees >= 0) {
       data.pricePaise = Math.round(body.priceRupees * 100);
     }
-    if (typeof body.refundWindowDays === "number" && body.refundWindowDays >= 0) {
+    if (typeof body.refundWindowDays === "number" && Number.isFinite(body.refundWindowDays) && body.refundWindowDays >= 0) {
       data.refundWindowDays = Math.round(body.refundWindowDays);
+    }
+
+    if (Object.keys(data).length === 0) {
+      return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
     }
 
     const updated = await prisma.course.update({

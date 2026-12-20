@@ -17,11 +17,21 @@ export default async function MyLearningPage() {
 
   const enrolments = await prisma.enrolment.findMany({
     where: { userId: user.id },
-    include: {
+    select: {
+      id: true,
+      enrolledAt: true,
+      progressRate: true,
       course: {
-        include: {
+        select: {
+          id: true,
+          title: true,
+          subtitle: true,
+          category: true,
+          thumbnailUrl: true,
           modules: {
-            include: { lessons: true },
+            select: {
+              _count: { select: { lessons: true } },
+            },
           },
         },
       },
@@ -37,7 +47,7 @@ export default async function MyLearningPage() {
             My Enrolled Courses
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Continue your engineering curriculum, mark completed lessons, and earn course certificates.
+            Continue your engineering curriculum and track completed lessons across sessions.
           </p>
         </div>
       </ScrollReveal>
@@ -62,7 +72,7 @@ export default async function MyLearningPage() {
           {enrolments.map((enrolment, idx) => {
             const course = enrolment.course;
             const totalLessons = course.modules.reduce(
-              (acc, m) => acc + m.lessons.length,
+              (acc, m) => acc + m._count.lessons,
               0
             );
 

@@ -11,17 +11,24 @@ function timingSafeStateEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function getSafeRedirect(raw: string | undefined): string | null {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
+  return raw;
+}
+
 export async function GET(req: NextRequest) {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, "");
   const { searchParams } = new URL(req.url);
   const code = searchParams.get("code");
   const error = searchParams.get("error");
   const returnedState = searchParams.get("state");
   const expectedState = req.cookies.get("fi_oauth_state")?.value;
+  const postAuthRedirect = getSafeRedirect(req.cookies.get("fi_oauth_redirect")?.value);
 
   const redirectWithClearedState = (url: string) => {
     const res = NextResponse.redirect(url);
     res.cookies.delete("fi_oauth_state");
+    res.cookies.delete("fi_oauth_redirect");
     return res;
   };
 
@@ -100,7 +107,7 @@ export async function GET(req: NextRequest) {
       role: user.role as any,
     });
 
-    return redirectWithClearedState(`${appUrl}/dashboard`);
+    return redirectWithClearedState(`${appUrl}${postAuthRedirect || "/dashboard"}`);
   } catch (err) {
     console.error("Google OAuth callback error:", err);
     return redirectWithClearedState(

@@ -12,14 +12,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }
 
-    const body = await req.json();
-    const providerOrderId = body.razorpay_order_id || body.providerOrderId;
-    const providerPaymentId = body.razorpay_payment_id || body.providerPaymentId;
-    const signature = body.razorpay_signature || body.signature;
-    const paymentMethod = body.paymentMethod;
-    const rawReference = body.referenceHint;
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
 
-    if (!providerOrderId || !providerPaymentId || !signature) {
+    const parsed = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+    const providerOrderId = parsed.razorpay_order_id || parsed.providerOrderId;
+    const providerPaymentId = parsed.razorpay_payment_id || parsed.providerPaymentId;
+    const signature = parsed.razorpay_signature || parsed.signature;
+    const paymentMethod = parsed.paymentMethod;
+    const rawReference = typeof parsed.referenceHint === "string" ? parsed.referenceHint : undefined;
+
+    if (
+      typeof providerOrderId !== "string" ||
+      typeof providerPaymentId !== "string" ||
+      typeof signature !== "string" ||
+      !providerOrderId ||
+      !providerPaymentId ||
+      !signature
+    ) {
       return NextResponse.json(
         { error: "Incomplete payment verification payload" },
         { status: 400 }
@@ -38,6 +52,14 @@ export async function POST(req: NextRequest) {
 
     if (!payment || payment.order.userId !== user.id) {
       return NextResponse.json({ error: "Payment order not found" }, { status: 404 });
+    }
+
+    // Guard against replaying verification on refunded orders
+    if (["REFUNDED", "PARTIALLY_REFUNDED"].includes(payment.order.status)) {
+      return NextResponse.json(
+        { error: "This order has already been refunded and cannot be re-verified" },
+        { status: 409 }
+      );
     }
 
     // Idempotent guard: if already completed, return safely
@@ -86,10 +108,15 @@ export async function POST(req: NextRequest) {
         ? "CARD"
         : "UPI";
 
+    const cleanHint = rawReference?.trim() || "";
     const maskedReference =
       resolvedMethod === "CARD"
-        ? maskCard(rawReference || "4242")
-        : maskUpi(rawReference || `${user.email.split("@")[0]}@okaxis`);
+        ? cleanHint
+          ? maskCard(cleanHint)
+          : "Card (Verified)"
+        : cleanHint
+        ? maskUpi(cleanHint)
+        : "UPI (Verified)";
 
     await prisma.payment.update({
       where: { id: payment.id },
@@ -104,12 +131,17 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    await prisma.order.update({
-      where: { id: payment.orderId },
+    const transitioned = await prisma.order.updateMany({
+      where: {
+        id: payment.orderId,
+        status: { notIn: ["COMPLETED", "REFUNDED", "PARTIALLY_REFUNDED"] },
+      },
       data: { status: "COMPLETED" },
     });
 
-    await fulfilCompletedOrder(payment.orderId);
+    if (transitioned.count > 0) {
+      await fulfilCompletedOrder(payment.orderId);
+    }
 
     return NextResponse.json({
       success: true,

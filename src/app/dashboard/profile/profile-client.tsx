@@ -34,6 +34,7 @@ export function ProfileClient({
 
   const [delLoading, setDelLoading] = useState(false);
   const [delTicketId, setDelTicketId] = useState<string | null>(null);
+  const [delErr, setDelErr] = useState<string | null>(null);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,6 +89,7 @@ export function ProfileClient({
 
   const handleRequestDeletion = async () => {
     setDelLoading(true);
+    setDelErr(null);
     try {
       const res = await fetch("/api/profile", {
         method: "PATCH",
@@ -95,9 +97,12 @@ export function ProfileClient({
         body: JSON.stringify({ action: "REQUEST_DELETION" }),
       });
       const data = await res.json();
-      if (res.ok) {
-        setDelTicketId(data.publicTicketId);
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to submit deletion request");
       }
+      setDelTicketId(data.publicTicketId);
+    } catch (err: unknown) {
+      setDelErr(err instanceof Error ? err.message : "Failed to submit deletion request");
     } finally {
       setDelLoading(false);
     }
@@ -265,7 +270,13 @@ export function ProfileClient({
               In accordance with our Privacy Policy, you may request an export of your learning data or permanent account deletion. Financial tax invoices are retained solely as required by statutory accounting law.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
+            {delErr && (
+              <div className="p-2.5 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-400 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{delErr}</span>
+              </div>
+            )}
             {delTicketId ? (
               <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs text-emerald-300">
                 Deletion / Data Export request logged under ticket{" "}

@@ -11,30 +11,39 @@ export default async function DashboardAIPlanPage() {
 
   const now = new Date();
   const quotaPeriodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const subscription = await prisma.subscription.findFirst({
-    where: {
-      userId: user.id,
-      OR: [
-        {
-          status: "ACTIVE",
-          currentPeriodStart: { lte: now },
-          currentPeriodEnd: { gt: now },
-        },
-        { status: { in: ["CREATED", "AUTHENTICATED", "PAST_DUE"] } },
-      ],
-    },
-    include: {
-      plan: true,
-      usageRecords: { where: { timestamp: { gte: quotaPeriodStart } } },
-    },
-    orderBy: { updatedAt: "desc" },
+
+  const [activeSub, pendingSub] = await Promise.all([
+    prisma.subscription.findFirst({
+      where: {
+        userId: user.id,
+        status: "ACTIVE",
+        currentPeriodStart: { lte: now },
+        currentPeriodEnd: { gt: now },
+      },
+      include: { plan: true },
+      orderBy: { updatedAt: "desc" },
+    }),
+    prisma.subscription.findFirst({
+      where: {
+        userId: user.id,
+        status: { in: ["CREATED", "AUTHENTICATED", "PAST_DUE"] },
+      },
+      include: { plan: true },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+
+  const subscription = activeSub || pendingSub;
+
+  const usage = await prisma.usageRecord.aggregate({
+    where: activeSub
+      ? { subscriptionId: activeSub.id, timestamp: { gte: quotaPeriodStart } }
+      : { userId: user.id, subscriptionId: null, timestamp: { gte: quotaPeriodStart } },
+    _sum: { unitsConsumed: true },
   });
 
-  const unitsUsed = subscription
-    ? subscription.usageRecords.reduce((acc, r) => acc + r.unitsConsumed, 0)
-    : 0;
-
-  const quotaLimit = subscription ? subscription.plan.monthlyQuotaUnits : 100;
+  const unitsUsed = usage._sum.unitsConsumed ?? 0;
+  const quotaLimit = activeSub ? activeSub.plan.monthlyQuotaUnits : 100;
 
   return (
     <AIPlanView

@@ -11,3 +11,8 @@ export const prisma =
   });
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+
+export function isPostgresUrlConfigured(): boolean {
+  const url = process.env.DATABASE_URL?.trim() || "";
+  return /^postgres(ql)?:\/\//i.test(url);
+}

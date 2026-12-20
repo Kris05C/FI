@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { formatPaise } from "@/lib/formatters";
+import { generatePublicId } from "@/lib/ids";
 import { sendRefundRequestAlertEmail } from "@/lib/email/mailer";
 
 export async function POST(req: NextRequest) {
@@ -11,14 +12,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { orderId, reason, details } = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
 
-    if (!orderId || !reason) {
+    const { orderId, reason, details } = (body && typeof body === "object" ? body : {}) as {
+      orderId?: unknown;
+      reason?: unknown;
+      details?: unknown;
+    };
+
+    if (typeof orderId !== "string" || !orderId || typeof reason !== "string" || !reason.trim()) {
       return NextResponse.json(
         { error: "Order ID and refund reason are required" },
         { status: 400 }
       );
     }
+
+    const cleanReason = reason.trim().slice(0, 500);
+    const cleanDetails = typeof details === "string" && details.trim() ? details.trim().slice(0, 2000) : undefined;
 
     // 1. Fetch Order and verify ownership
     const order = await prisma.order.findFirst({
@@ -27,6 +42,7 @@ export async function POST(req: NextRequest) {
         userId: user.id,
       },
       include: {
+        items: { include: { course: { select: { refundWindowDays: true } } } },
         refundRequests: true,
       },
     });
@@ -40,6 +56,32 @@ export async function POST(req: NextRequest) {
         { error: "This order has already been fully refunded" },
         { status: 400 }
       );
+    }
+
+    if (order.status !== "COMPLETED" && order.status !== "PARTIALLY_REFUNDED") {
+      return NextResponse.json(
+        { error: "Refunds can only be requested for completed orders" },
+        { status: 400 }
+      );
+    }
+
+    const remainingRefundable = order.grossAmountPaise - order.refundedAmountPaise;
+    if (remainingRefundable <= 0) {
+      return NextResponse.json(
+        { error: "No refundable balance remains on this order" },
+        { status: 400 }
+      );
+    }
+
+    if (order.itemType === "COURSE") {
+      const windowDays = order.items[0]?.course?.refundWindowDays ?? 14;
+      const ageMs = Date.now() - order.createdAt.getTime();
+      if (ageMs > windowDays * 24 * 60 * 60 * 1000) {
+        return NextResponse.json(
+          { error: `The ${windowDays}-day refund window for this course order has expired.` },
+          { status: 400 }
+        );
+      }
     }
 
     // Check for existing pending or active refund request
@@ -57,17 +99,16 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Generate Public Refund ID
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const publicRefundId = `REF-${new Date().getFullYear()}-${randomSuffix}`;
+    const publicRefundId = generatePublicId("REF");
 
     const refundRequest = await prisma.refundRequest.create({
       data: {
         publicRefundId,
         orderId: order.id,
         userId: user.id,
-        amountPaise: order.grossAmountPaise,
-        reason,
-        details,
+        amountPaise: remainingRefundable,
+        reason: cleanReason,
+        details: cleanDetails,
         status: "requested",
       },
     });
@@ -95,7 +136,7 @@ export async function POST(req: NextRequest) {
           .map((admin) => ({
             userId: admin.id,
             title: "New Refund Request",
-            message: `${publicRefundId} (${formatPaise(order.grossAmountPaise)}) submitted by ${user.name}.`,
+            message: `${publicRefundId} (${formatPaise(remainingRefundable)}) submitted by ${user.name}.`,
             type: "REFUND_UPDATE",
             linkUrl: "/admin/refunds",
           })),
@@ -107,9 +148,9 @@ export async function POST(req: NextRequest) {
       orderId: order.publicOrderId,
       customerName: user.name,
       customerEmail: user.email,
-      amountFormatted: formatPaise(order.grossAmountPaise),
-      reason,
-      details,
+      amountFormatted: formatPaise(remainingRefundable),
+      reason: cleanReason,
+      details: cleanDetails,
     }).catch((err) =>
       console.error("[Refund Request] Executive alert email error:", err)
     );

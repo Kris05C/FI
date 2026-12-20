@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { canManageRefunds } from "@/lib/permissions/rbac";
 import { getPaymentAdapter } from "@/lib/payments/adapter";
+import { revokeRefundedOrderAccess } from "@/lib/payments/fulfilment";
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,11 +12,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Forbidden: Admin role required" }, { status: 403 });
     }
 
-    const { refundRequestId, action, reviewNotes } = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
 
-    if (!refundRequestId || !action || (action !== "APPROVE" && action !== "REJECT")) {
+    const { refundRequestId, action, reviewNotes } = (
+      body && typeof body === "object" ? body : {}
+    ) as {
+      refundRequestId?: unknown;
+      action?: unknown;
+      reviewNotes?: unknown;
+    };
+
+    if (
+      typeof refundRequestId !== "string" ||
+      !refundRequestId ||
+      (action !== "APPROVE" && action !== "REJECT")
+    ) {
       return NextResponse.json({ error: "Invalid action or missing refundRequestId" }, { status: 400 });
     }
+
+    const cleanNotes = typeof reviewNotes === "string" && reviewNotes.trim() ? reviewNotes.trim() : undefined;
 
     // 1. Fetch Refund Request
     const refundRequest = await prisma.refundRequest.findUnique({
@@ -31,7 +51,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Refund request not found" }, { status: 404 });
     }
 
-    if (["refunded", "rejected", "partially_refunded"].includes(refundRequest.status)) {
+    if (["processing", "refunded", "rejected", "partially_refunded"].includes(refundRequest.status)) {
       return NextResponse.json(
         { error: `Refund request has already been finalized (${refundRequest.status}).` },
         { status: 409 }
@@ -43,7 +63,7 @@ export async function POST(req: NextRequest) {
         where: { id: refundRequestId },
         data: {
           status: "rejected",
-          reviewNotes: reviewNotes || "Refund request did not meet eligibility criteria.",
+          reviewNotes: cleanNotes || "Refund request did not meet eligibility criteria.",
           reviewedByUserId: user.id,
           reviewedAt: new Date(),
         },
@@ -57,7 +77,7 @@ export async function POST(req: NextRequest) {
           targetId: refundRequestId,
           details: JSON.stringify({
             publicRefundId: refundRequest.publicRefundId,
-            reason: reviewNotes,
+            reason: cleanNotes,
           }),
         },
       });
@@ -66,7 +86,7 @@ export async function POST(req: NextRequest) {
         data: {
           userId: refundRequest.userId,
           title: "Refund Request Rejected",
-          message: `Your refund request ${refundRequest.publicRefundId} was rejected: ${reviewNotes}`,
+          message: `Your refund request ${refundRequest.publicRefundId} was rejected: ${cleanNotes || "Does not meet eligibility criteria."}`,
           type: "REFUND_UPDATE",
           linkUrl: "/dashboard/refunds",
         },
@@ -102,14 +122,14 @@ export async function POST(req: NextRequest) {
       where: { idempotencyKey },
     });
 
-    if (existingTx && existingTx.status === "COMPLETED") {
+    if (existingTx && (existingTx.status === "COMPLETED" || existingTx.status === "INITIATED")) {
       return NextResponse.json({ success: true, duplicate: true, refundRequest });
     }
 
     const result = await adapter.initiateRefund({
       providerPaymentId: primaryPayment?.providerPaymentId || `demo_pay_${refundRequest.order.publicOrderId}`,
       amountPaise: refundRequest.amountPaise,
-      reason: reviewNotes || refundRequest.reason,
+      reason: cleanNotes || refundRequest.reason,
       idempotencyKey,
     });
 
@@ -170,14 +190,14 @@ export async function POST(req: NextRequest) {
             ? "refunded"
             : "partially_refunded"
           : "processing",
-        reviewNotes: reviewNotes || "Approved and transmitted to payment provider.",
+        reviewNotes: cleanNotes || "Approved and transmitted to payment provider.",
         reviewedByUserId: user.id,
         reviewedAt: new Date(),
         completedAt: isComplete ? new Date() : null,
       },
     });
 
-    // 6. Update Order status if completed
+    // 6. Update Order status and revoke access on full refund
     if (isComplete) {
       await prisma.order.update({
         where: { id: refundRequest.orderId },
@@ -186,6 +206,9 @@ export async function POST(req: NextRequest) {
           refundedAmountPaise: newTotalRefunded,
         },
       });
+      if (isFullRefund) {
+        await revokeRefundedOrderAccess(refundRequest.orderId);
+      }
     }
 
     // 7. Audit Log

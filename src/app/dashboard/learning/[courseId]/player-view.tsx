@@ -61,6 +61,7 @@ export function CoursePlayerView({
     enrolment.progressRate
   );
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const activeLesson = allLessons.find((l) => l.id === activeLessonId) || allLessons[0];
   const activeIdx = allLessons.findIndex((l) => l.id === activeLesson?.id);
@@ -69,6 +70,7 @@ export function CoursePlayerView({
   const handleToggleComplete = async () => {
     if (!activeLesson) return;
     setLoading(true);
+    setError(null);
 
     const willComplete = !isCompleted;
     try {
@@ -83,12 +85,13 @@ export function CoursePlayerView({
       });
 
       const data = await res.json();
-      if (data.success) {
-        setProgressRate(data.progressRate);
-        setCompletedIds(data.completedLessons);
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to update lesson progress");
       }
-    } catch (err) {
-      console.error(err);
+      setProgressRate(data.progressRate);
+      setCompletedIds(data.completedLessons);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to update lesson progress");
     } finally {
       setLoading(false);
     }
@@ -134,7 +137,7 @@ export function CoursePlayerView({
             {progressRate === 100 && (
               <Badge variant="success" className="px-3 py-1 flex items-center space-x-1 badge-shine">
                 <Award className="w-3.5 h-3.5 mr-1" />
-                <span>Certificate Issued</span>
+                <span>Course Completed</span>
               </Badge>
             )}
           </div>
@@ -186,13 +189,13 @@ export function CoursePlayerView({
                   </div>
                   <div className="inline-flex items-center gap-1 text-[10px] font-mono text-indigo-300 uppercase tracking-wider mb-1">
                     <Sparkles className="w-3 h-3" />
-                    Interactive Cinema Frame
+                    Lesson Content
                   </div>
                   <h2 className="text-base font-semibold font-display text-white">
-                    Streaming: {activeLesson?.title}
+                    {activeLesson?.title}
                   </h2>
                   <p className="text-xs text-slate-400 mt-1 max-w-sm">
-                    Interactive lesson video with playback speeds, timestamps, and terminal code annotations.
+                    No video URL is configured for this lesson yet. Read the lesson notes below and mark complete when finished.
                   </p>
                 </div>
               </div>
@@ -231,6 +234,12 @@ export function CoursePlayerView({
                 </Button>
               </div>
             </div>
+
+            {error && (
+              <div role="alert" className="mx-6 mt-4 p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-400">
+                {error}
+              </div>
+            )}
 
             {/* Markdown / Notes Content */}
             <div className="p-6 space-y-4">

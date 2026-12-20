@@ -32,7 +32,6 @@ export default async function AdminAnalyticsPage() {
     include: {
       items: true,
       payments: true,
-      refundRequests: true,
     },
     orderBy: { createdAt: "desc" },
   });

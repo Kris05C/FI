@@ -158,11 +158,11 @@ export default async function CourseDetailPage({
                   </div>
                   <div className="flex items-start space-x-2 text-sm text-slate-300">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>Downloadable completion credential</span>
+                    <span>Lesson progress tracking across sessions</span>
                   </div>
                   <div className="flex items-start space-x-2 text-sm text-slate-300">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>14-day transparent refund eligibility</span>
+                    <span>{course.refundWindowDays}-day transparent refund eligibility</span>
                   </div>
                 </div>
               </div>
@@ -247,7 +247,7 @@ export default async function CourseDetailPage({
               <Tilt3DCard intensity={5} className="rounded-2xl">
                 <div className="glass-card rounded-2xl p-6 sm:p-8 flex items-start space-x-4">
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center font-bold font-display text-xl text-white shrink-0 shadow-lg shadow-indigo-600/30">
-                    {course.instructorName[0]}
+                    {course.instructorName?.[0] || "F"}
                   </div>
                   <div>
                     <div className="text-xs text-indigo-400 font-semibold uppercase tracking-wider font-display">
@@ -327,7 +327,7 @@ export default async function CourseDetailPage({
                       <div className="space-y-3 pt-4 border-t border-slate-800 text-xs text-slate-400">
                         <div className="flex items-center space-x-2">
                           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                          <span>{course.refundWindowDays}-day money-back refund guarantee</span>
+                          <span>{course.refundWindowDays}-day money-back refund eligibility</span>
                         </div>
                         <div className="flex items-center space-x-2">
                           <BookOpen className="w-4 h-4 text-indigo-400 shrink-0" />
@@ -335,7 +335,7 @@ export default async function CourseDetailPage({
                         </div>
                         <div className="flex items-center space-x-2">
                           <Award className="w-4 h-4 text-amber-400 shrink-0" />
-                          <span>Verifiable Certificate of Completion</span>
+                          <span>Track completion progress in your account</span>
                         </div>
                       </div>
                     </div>

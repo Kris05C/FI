@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { prisma } from "@/lib/db/prisma";
+import { prisma, isPostgresUrlConfigured } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { PricingView } from "./pricing-view";
 import { ScrollReveal, Ambient3DCanvas } from "@/components/ui/motion";
@@ -17,23 +17,35 @@ export const metadata: Metadata = {
 export default async function PricingPage() {
   const user = await getSessionUser();
 
-  const plans = await prisma.plan.findMany({
-    where: { active: true },
-    orderBy: { monthlyPricePaise: "asc" },
-  });
+  let plans: Awaited<ReturnType<typeof prisma.plan.findMany>> = [];
+  let currentSubscription: { planId: string } | null = null;
+  let plansUnavailable = false;
 
-  let currentSubscription = null;
-  if (user) {
-    const now = new Date();
-    currentSubscription = await prisma.subscription.findFirst({
-      where: {
-        userId: user.id,
-        status: "ACTIVE",
-        currentPeriodStart: { lte: now },
-        currentPeriodEnd: { gt: now },
-      },
-      include: { plan: true },
-    });
+  if (!isPostgresUrlConfigured()) {
+    plansUnavailable = true;
+  } else {
+    try {
+      plans = await prisma.plan.findMany({
+        where: { active: true },
+        orderBy: { monthlyPricePaise: "asc" },
+      });
+
+      if (user) {
+        const now = new Date();
+        currentSubscription = await prisma.subscription.findFirst({
+          where: {
+            userId: user.id,
+            status: "ACTIVE",
+            currentPeriodStart: { lte: now },
+            currentPeriodEnd: { gt: now },
+          },
+          select: { planId: true },
+        });
+      }
+    } catch (err) {
+      plansUnavailable = true;
+      console.error("[PricingPage] Failed to load plans:", err);
+    }
   }
 
   return (
@@ -53,16 +65,22 @@ export default async function PricingPage() {
               Flexible <span className="text-animate-gradient">AI Subscriptions</span> for Developers &amp; Teams
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed">
-              Unlock smart code companions, automated security scans, and dedicated tutoring agents with predictable monthly quotas and transparent paise-level billing.
+              Access Fi&apos;s metered AI chat assistant with clear monthly usage quotas and paise-precision billing.
             </p>
           </div>
         </ScrollReveal>
 
-        <PricingView
-          plans={plans}
-          isLoggedIn={Boolean(user)}
-          currentSubscription={currentSubscription}
-        />
+        {plansUnavailable ? (
+          <div className="glass-card rounded-2xl p-8 text-center text-sm text-slate-400 max-w-xl mx-auto">
+            AI subscription plans are temporarily unavailable while connecting to the database. Please try again shortly.
+          </div>
+        ) : (
+          <PricingView
+            plans={plans}
+            isLoggedIn={Boolean(user)}
+            currentSubscription={currentSubscription}
+          />
+        )}
       </div>
     </div>
   );
