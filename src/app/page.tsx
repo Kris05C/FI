@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { prisma, isPostgresUrlConfigured } from "@/lib/db/prisma";
 import { formatPaise } from "@/lib/formatters";
 import { BRAND_CONFIG } from "@/config/brand";
+import { FounderAvatar } from "@/components/ui/founder-avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -166,12 +167,27 @@ export default async function HomePage() {
 
               <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl mx-auto lg:mx-0 animate-fade-in-up delay-200">
                 AI subscriptions and technology courses for learners adapting to
-                changing tools and engineering practices. Founded by{" "}
-                <Link href="/about" className="text-indigo-400 hover:text-indigo-300 hover:underline font-medium transition-colors">
-                  {BRAND_CONFIG.founderName}
-                </Link>
-                .
+                changing tools and engineering practices.
               </p>
+
+              <Link
+                href="/about"
+                className="inline-flex items-center gap-3 px-3.5 py-2 rounded-2xl glass-card border border-indigo-500/20 hover:border-indigo-500/45 transition-colors animate-fade-in-up delay-200"
+              >
+                <FounderAvatar
+                  name={BRAND_CONFIG.founderName}
+                  src={BRAND_CONFIG.founderAvatarUrl}
+                  size="sm"
+                />
+                <div className="text-left">
+                  <div className="text-xs font-semibold font-display text-white">
+                    {BRAND_CONFIG.founderName}
+                  </div>
+                  <div className="text-[11px] text-indigo-400">
+                    CEO &amp; Founder, {BRAND_CONFIG.name}
+                  </div>
+                </div>
+              </Link>
 
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2 animate-fade-in-up delay-300">
                 <Link href="/courses" className="w-full sm:w-auto">

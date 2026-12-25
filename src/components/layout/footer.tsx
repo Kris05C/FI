@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Mail, Shield, Zap } from "lucide-react";
 import { BRAND_CONFIG } from "@/config/brand";
+import { FounderAvatar } from "@/components/ui/founder-avatar";
 import { Tilt3DCard } from "@/components/ui/motion";
 
 const footerLinks = {
@@ -24,7 +25,7 @@ const footerLinks = {
 };
 
 export function Footer() {
-  const { name, founderName, supportEmail } = BRAND_CONFIG;
+  const { name, founderName, founderAvatarUrl, supportEmail } = BRAND_CONFIG;
 
   return (
     <footer
@@ -57,10 +58,20 @@ export function Footer() {
 
             <Tilt3DCard intensity={5} className="rounded-2xl">
               <div className="p-4 rounded-2xl glass-card space-y-2.5">
-                <div>
-                  <p className="text-xs text-slate-200 font-semibold font-display">
-                    CEO &amp; Founder — {founderName}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <FounderAvatar
+                    name={founderName}
+                    src={founderAvatarUrl}
+                    size="sm"
+                  />
+                  <div>
+                    <p className="text-xs text-slate-200 font-semibold font-display">
+                      {founderName}
+                    </p>
+                    <p className="text-[11px] text-indigo-400 font-medium">
+                      CEO &amp; Founder, {name}
+                    </p>
+                  </div>
                 </div>
                 {supportEmail && (
                   <a

@@ -13,6 +13,7 @@ import {
   canViewFinancialAnalytics,
 } from "@/lib/permissions/rbac";
 import { isBootstrapAdminEmail } from "@/lib/auth/session";
+import { isSafeHttpUrl, isSafeThumbnailUrl } from "@/lib/security/urls";
 import { getGoogleAuthUrl } from "@/lib/auth/google";
 import {
   DemoSandboxPaymentAdapter,
@@ -240,6 +241,13 @@ async function runAcceptanceTests() {
   const r2 = checkRateLimit(rlKey, 2, 10_000);
   const r3 = checkRateLimit(rlKey, 2, 10_000);
   assert(r1.allowed === true && r2.allowed === true && r3.allowed === false, "Rate limiter blocks requests past limit");
+
+  // 7. URL Safety Checks
+  console.log("\n--- 7. URL & Embed XSS Safety ---");
+  assert(isSafeHttpUrl("https://example.com/video.mp4") === true, "HTTPS video URL is allowed");
+  assert(isSafeHttpUrl("javascript:alert(1)") === false, "javascript: URL is rejected");
+  assert(isSafeThumbnailUrl("/founder.jpg") === true, "Root-relative thumbnail path is allowed");
+  assert(isSafeThumbnailUrl("//evil.com/x.png") === false, "Protocol-relative thumbnail path is rejected");
 
   console.log(`\n=========================================`);
   console.log(`Acceptance Test Summary: ${passed} Passed, ${failed} Failed`);

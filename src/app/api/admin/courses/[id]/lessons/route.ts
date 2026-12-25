@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { canManageCourses } from "@/lib/permissions/rbac";
+import { isSafeHttpUrl } from "@/lib/security/urls";
 
 export async function POST(
   req: NextRequest,
@@ -48,13 +49,22 @@ export async function POST(
     const nextIndex = mod.lessons.reduce((max, l) => Math.max(max, l.orderIndex), 0) + 1;
     const safeDuration = Math.max(1, Math.round(Number(durationMinutes) || 15));
 
+    const cleanVideoUrl =
+      typeof videoUrl === "string" && videoUrl.trim() ? videoUrl.trim() : null;
+    if (cleanVideoUrl && !isSafeHttpUrl(cleanVideoUrl)) {
+      return NextResponse.json(
+        { error: "videoUrl must be a valid http:// or https:// URL" },
+        { status: 400 }
+      );
+    }
+
     const lesson = await prisma.lesson.create({
       data: {
         moduleId,
         title: title.trim(),
         durationMinutes: safeDuration,
         previewable: Boolean(previewable),
-        videoUrl: typeof videoUrl === "string" && videoUrl.trim() ? videoUrl.trim() : null,
+        videoUrl: cleanVideoUrl,
         contentMarkdown:
           typeof contentMarkdown === "string" && contentMarkdown.trim()
             ? contentMarkdown.trim()
@@ -118,8 +128,15 @@ export async function PATCH(
     }
     if (typeof body.previewable === "boolean") data.previewable = body.previewable;
     if (body.videoUrl !== undefined) {
-      data.videoUrl =
+      const cleanVideo =
         typeof body.videoUrl === "string" && body.videoUrl.trim() ? body.videoUrl.trim() : null;
+      if (cleanVideo && !isSafeHttpUrl(cleanVideo)) {
+        return NextResponse.json(
+          { error: "videoUrl must be a valid http:// or https:// URL" },
+          { status: 400 }
+        );
+      }
+      data.videoUrl = cleanVideo;
     }
     if (body.contentMarkdown !== undefined) {
       data.contentMarkdown =

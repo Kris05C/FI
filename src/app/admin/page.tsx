@@ -38,17 +38,21 @@ export default async function AdminAnalyticsPage() {
 
   const liveOrders = orders.filter((o) => !o.isDemo);
   const demoOrders = orders.filter((o) => o.isDemo);
+  const settledLiveOrders = liveOrders.filter((o) =>
+    ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(o.status)
+  );
+  const pendingOrFailedCount = liveOrders.length - settledLiveOrders.length;
 
-  const totalGrossPaise = orders.reduce((sum, o) => sum + o.grossAmountPaise, 0);
-  const totalTaxPaise = orders.reduce((sum, o) => sum + o.taxAmountPaise, 0);
-  const totalRefundedPaise = orders.reduce((sum, o) => sum + o.refundedAmountPaise, 0);
+  const totalGrossPaise = settledLiveOrders.reduce((sum, o) => sum + o.grossAmountPaise, 0);
+  const totalTaxPaise = settledLiveOrders.reduce((sum, o) => sum + o.taxAmountPaise, 0);
+  const totalRefundedPaise = settledLiveOrders.reduce((sum, o) => sum + o.refundedAmountPaise, 0);
 
   const estimatedProviderFeesPaise = Math.round(totalGrossPaise * 0.02);
   const netProceedsPaise =
     totalGrossPaise - totalTaxPaise - estimatedProviderFeesPaise - totalRefundedPaise;
 
-  const completedCount = orders.filter((o) => o.status === "COMPLETED").length;
-  const refundedCount = orders.filter(
+  const completedCount = settledLiveOrders.filter((o) => o.status === "COMPLETED").length;
+  const refundedCount = settledLiveOrders.filter(
     (o) => o.status === "REFUNDED" || o.status === "PARTIALLY_REFUNDED"
   ).length;
 
@@ -89,9 +93,9 @@ export default async function AdminAnalyticsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
-            label: "Gross Sales",
+            label: "Gross Sales (Live)",
             val: formatPaise(totalGrossPaise),
-            sub: `${orders.length} Total orders (${completedCount} settled)`,
+            sub: `${settledLiveOrders.length} settled (${completedCount} active, ${pendingOrFailedCount} pending/failed)`,
             icon: TrendingUp,
             color: "text-indigo-400",
             border: "border-indigo-500/30",

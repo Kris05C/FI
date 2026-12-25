@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { canManageCourses } from "@/lib/permissions/rbac";
+import { isSafeThumbnailUrl } from "@/lib/security/urls";
 
 export async function PATCH(
   req: NextRequest,
@@ -53,6 +54,12 @@ export async function PATCH(
       data.durationHours = Math.round(body.durationHours);
     }
     if (typeof body.thumbnailUrl === "string" && body.thumbnailUrl.trim()) {
+      if (!isSafeThumbnailUrl(body.thumbnailUrl)) {
+        return NextResponse.json(
+          { error: "thumbnailUrl must be a valid http(s) URL or root-relative path" },
+          { status: 400 }
+        );
+      }
       data.thumbnailUrl = body.thumbnailUrl.trim();
     }
     if (typeof body.instructorName === "string" && body.instructorName.trim()) {

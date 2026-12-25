@@ -85,7 +85,7 @@ export default async function RefundCenterPage() {
             <span>FI Financial Integrity &amp; Refund Lifecycle Policy</span>
           </div>
           <p className="text-slate-400 leading-relaxed">
-            Course refunds must be requested within 14 days of purchase. Subscriptions are non-refundable after 48 hours or once more than 10% of monthly quotas have been consumed. Approved refunds are transmitted via provider APIs directly to your original payment method. Settlement timing depends on bank/UPI networks (typically 2-5 business days).
+            Course refunds must be requested within the course&apos;s published refund window (default 14 days of purchase). Canceling a subscription stops future renewals while keeping access through the active period; subscription refund eligibility is governed by our published Refund Policy. Approved refunds are transmitted via provider APIs directly to your original payment method (bank/UPI settlement typically takes 2–5 business days).
           </p>
         </div>
       </ScrollReveal>

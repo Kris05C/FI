@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { canManageCourses } from "@/lib/permissions/rbac";
+import { isSafeThumbnailUrl } from "@/lib/security/urls";
 
 export async function POST(req: NextRequest) {
   try {
@@ -73,6 +74,12 @@ export async function POST(req: NextRequest) {
       typeof thumbnailUrl === "string" && thumbnailUrl.trim()
         ? thumbnailUrl.trim()
         : "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80";
+    if (!isSafeThumbnailUrl(safeThumb)) {
+      return NextResponse.json(
+        { error: "thumbnailUrl must be a valid http(s) URL or root-relative path" },
+        { status: 400 }
+      );
+    }
     const safeInstructorName =
       typeof instructorName === "string" && instructorName.trim()
         ? instructorName.trim()

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { ShieldCheck, Terminal, Users, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BRAND_CONFIG } from "@/config/brand";
+import { FounderAvatar } from "@/components/ui/founder-avatar";
 import { ScrollReveal, Tilt3DCard, Ambient3DCanvas } from "@/components/ui/motion";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPage() {
-  const { founderName } = BRAND_CONFIG;
+  const { founderName, founderAvatarUrl } = BRAND_CONFIG;
 
   return (
     <div className="relative overflow-hidden">
@@ -42,10 +43,13 @@ export default function AboutPage() {
           <Tilt3DCard intensity={5} className="rounded-3xl">
             <div className="bg-gradient-to-br from-slate-900/90 via-slate-900/85 to-indigo-950/50 backdrop-blur-xl border border-indigo-500/25 rounded-3xl p-8 sm:p-12 shadow-2xl space-y-8 border-scan">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
-                <div className="text-center md:text-left">
-                  <div className="w-28 h-28 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-400 flex items-center justify-center font-black font-display text-4xl text-white shadow-xl shadow-indigo-600/35 mx-auto md:mx-0 animate-float">
-                    KC
-                  </div>
+                <div className="text-center md:text-left flex flex-col items-center md:items-start">
+                  <FounderAvatar
+                    name={founderName}
+                    src={founderAvatarUrl}
+                    size="lg"
+                    className="animate-float"
+                  />
                   <h2 className="text-xl font-bold font-display text-white mt-4">{founderName}</h2>
                   <div className="text-xs uppercase font-semibold text-indigo-400 tracking-wider">
                     Founder &amp; Chief Executive Officer

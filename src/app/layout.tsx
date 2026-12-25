@@ -123,6 +123,13 @@ export default async function RootLayout({
                 "@type": "Person",
                 name: BRAND_CONFIG.founderName,
                 jobTitle: "CEO & Founder",
+                ...(BRAND_CONFIG.founderAvatarUrl
+                  ? {
+                      image: BRAND_CONFIG.founderAvatarUrl.startsWith("http")
+                        ? BRAND_CONFIG.founderAvatarUrl
+                        : `${APP_URL}${BRAND_CONFIG.founderAvatarUrl}`,
+                    }
+                  : {}),
               },
               ...(BRAND_CONFIG.supportEmail
                 ? {

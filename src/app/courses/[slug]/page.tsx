@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/db/prisma";
+import { prisma, isPostgresUrlConfigured } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { canManageCourses } from "@/lib/permissions/rbac";
 import { formatPaise } from "@/lib/formatters";
@@ -30,6 +30,9 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
+  if (!isPostgresUrlConfigured()) {
+    return { title: "Course" };
+  }
   const { slug } = await params;
   const user = await getSessionUser();
   const course = await prisma.course.findUnique({

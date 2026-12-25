@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { BRAND_CONFIG } from "@/config/brand";
 import { ScrollReveal } from "@/components/ui/motion";
 
 export const metadata: Metadata = {
@@ -17,7 +18,8 @@ export default function TermsOfServicePage() {
             Terms of Service
           </h1>
           <p className="text-sm text-slate-400 mt-2">
-            Effective Date: October 27, 2026 • Platform: FI
+            Effective Date: October 27, 2026 • Operator: {BRAND_CONFIG.legalName}
+            {BRAND_CONFIG.gstin ? ` • GSTIN: ${BRAND_CONFIG.gstin}` : ""}
           </p>
           <p className="text-sm text-amber-300 mt-4">
             Draft for review: confirm the legal operator, jurisdiction, consumer terms, and contact process with qualified counsel before accepting customers.

@@ -14,7 +14,9 @@ export default async function DashboardOrdersPage() {
     include: {
       items: true,
       payments: true,
-      refundRequests: true,
+      refundRequests: {
+        orderBy: { createdAt: "desc" },
+      },
     },
     orderBy: { createdAt: "desc" },
   });

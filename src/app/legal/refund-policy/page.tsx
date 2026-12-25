@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ScrollReveal } from "@/components/ui/motion";
+import { BRAND_CONFIG } from "@/config/brand";
 
 export const metadata: Metadata = {
   title: "Refund & Cancellation Policy",
@@ -28,10 +29,10 @@ export default function RefundPolicyPage() {
       <ScrollReveal direction="cinema">
         <div>
           <h1 className="text-3xl sm:text-4xl font-extrabold font-display text-white tracking-tight">
-            FI Refund &amp; Cancellation Policy
+            {BRAND_CONFIG.name} Refund &amp; Cancellation Policy
           </h1>
           <p className="text-sm text-slate-400 mt-2">
-            Last updated: October 27, 2026 • Effective immediately
+            Last updated: October 27, 2026 • Effective immediately • Operator: {BRAND_CONFIG.legalName}
           </p>
         </div>
       </ScrollReveal>

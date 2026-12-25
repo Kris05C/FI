@@ -579,6 +579,25 @@ export function PaymentView({ item, userEmail, userName }: PaymentViewProps) {
                   </Button>
                 </div>
               </div>
+            ) : item.pricePaise === 0 ? (
+              <>
+                <div className="flex items-start gap-2 p-3 bg-emerald-950/30 border border-emerald-500/15 rounded-xl text-xs text-slate-400">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-slate-300">Complimentary Access.</strong> No payment method is required for this free course enrolment.
+                  </span>
+                </div>
+
+                <Button
+                  className="w-full btn-shimmer btn-primary-glow relative overflow-hidden"
+                  size="lg"
+                  loading={loading}
+                  onClick={handlePay}
+                >
+                  <Zap className="w-4 h-4 mr-2" />
+                  Enrol for Free
+                </Button>
+              </>
             ) : (
               <>
                 {/* Payment Method */}
