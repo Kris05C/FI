@@ -5,6 +5,7 @@ type Interval = "MONTHLY" | "YEARLY";
 type RazorpaySubscription = {
   id: string;
   status: string;
+  paid_count?: number;
   current_start?: number | null;
   current_end?: number | null;
   plan_id: string;
@@ -139,6 +140,20 @@ export function verifyRazorpaySubscriptionSignature({
     actualBuffer.length === expectedBuffer.length &&
     crypto.timingSafeEqual(actualBuffer, expectedBuffer)
   );
+}
+
+export async function fetchRazorpaySubscription(
+  subscriptionId: string
+): Promise<RazorpaySubscription | null> {
+  const response = await fetch(
+    `https://api.razorpay.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,
+    {
+      headers: { Authorization: getAuthorizationHeader() },
+      signal: AbortSignal.timeout(15_000),
+    }
+  );
+  if (!response.ok) return null;
+  return (await response.json()) as RazorpaySubscription;
 }
 
 export async function cancelRazorpaySubscription(

@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db/prisma";
+import { prisma, isPostgresUrlConfigured } from "@/lib/db/prisma";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
 export async function POST(req: NextRequest) {
@@ -12,6 +12,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Too many password reset attempts. Please wait a minute." },
         { status: 429 }
+      );
+    }
+
+    if (!isPostgresUrlConfigured()) {
+      return NextResponse.json(
+        { error: "Database is not configured. Set PostgreSQL DATABASE_URL." },
+        { status: 503 }
       );
     }
 

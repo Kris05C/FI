@@ -47,6 +47,8 @@ function SignInForm() {
         google_user_info_failed: "Could not retrieve Google account info.",
         google_email_unverified: "Your Google account email must be verified before signing in.",
         google_auth_error: "An unexpected error occurred with Google sign-in.",
+        database_not_configured: "Database is not configured. Please verify DATABASE_URL.",
+        auth_secret_not_configured: "Server session secret (AUTH_SECRET) is not configured.",
       };
       const id = requestAnimationFrame(() => {
         setError(messages[oauthError] || "Authentication failed. Please try again.");

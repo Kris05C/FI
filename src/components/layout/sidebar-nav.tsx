@@ -15,6 +15,8 @@ import {
   BookOpen,
   FileCheck2,
   UserCog,
+  CreditCard,
+  Users,
 } from "lucide-react";
 
 const ICONS = {
@@ -28,6 +30,8 @@ const ICONS = {
   profile: UserCog,
   analytics: BarChart3,
   courses: BookOpen,
+  plans: CreditCard,
+  users: Users,
   audit: FileCheck2,
 } as const;
 

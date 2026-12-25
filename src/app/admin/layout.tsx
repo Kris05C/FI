@@ -5,8 +5,10 @@ import { getSessionUser } from "@/lib/auth/session";
 import {
   canAccessAdmin,
   canManageOrders,
+  canManagePlans,
   canManageRefunds,
   canManageTickets,
+  canManageUsers,
   canViewAuditLogs,
   canViewFinancialAnalytics,
 } from "@/lib/permissions/rbac";
@@ -35,6 +37,12 @@ export default async function AdminLayout({
       ? [{ href: "/admin/refunds", label: "Refund Review Flow", icon: "refunds" as const }]
       : []),
     { href: "/admin/courses", label: "Manage Courses", icon: "courses" },
+    ...(canManagePlans(user.role)
+      ? [{ href: "/admin/plans", label: "AI Plans & Billing", icon: "plans" as const }]
+      : []),
+    ...(canManageUsers(user.role)
+      ? [{ href: "/admin/users", label: "Users & Roles", icon: "users" as const }]
+      : []),
     ...(canManageOrders(user.role)
       ? [{ href: "/admin/orders", label: "Orders & Receipts", icon: "orders" as const }]
       : []),

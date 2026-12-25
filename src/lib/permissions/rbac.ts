@@ -45,3 +45,8 @@ export function canManageUsers(role?: string | null): boolean {
   if (!role) return false;
   return role === ROLES.ADMIN;
 }
+
+export function canManagePlans(role?: string | null): boolean {
+  if (!role) return false;
+  return role === ROLES.ADMIN;
+}

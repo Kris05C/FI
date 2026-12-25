@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db/prisma";
+import { prisma, isPostgresUrlConfigured } from "@/lib/db/prisma";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { sendEmail, isSmtpConfigured } from "@/lib/email/mailer";
 import crypto from "crypto";
@@ -12,6 +12,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Too many password reset requests. Please wait a minute." },
         { status: 429 }
+      );
+    }
+
+    if (!isPostgresUrlConfigured()) {
+      return NextResponse.json(
+        { error: "Database is not configured. Set PostgreSQL DATABASE_URL." },
+        { status: 503 }
       );
     }
 
@@ -70,6 +77,8 @@ export async function POST(req: NextRequest) {
           subject: "Fi — Password Reset Request",
           text: `Hello ${user.name},\n\nWe received a password reset request for your Fi account.\nReset your password within 30 minutes using this link:\n${resetUrl}\n\nIf you did not request this, you can safely ignore this message.`,
         });
+      } else if (process.env.NODE_ENV !== "production") {
+        console.info(`[Forgot Password] Dev reset link for ${cleanEmail}: ${resetUrl}`);
       }
     }
 

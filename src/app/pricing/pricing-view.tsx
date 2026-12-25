@@ -22,6 +22,16 @@ interface PlanItem {
   popular: boolean;
 }
 
+function safeParseFeatures(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 export function PricingView({
   plans,
   isLoggedIn,
@@ -34,10 +44,7 @@ export function PricingView({
   const router = useRouter();
   const [interval, setInterval] = useState<"MONTHLY" | "YEARLY">("MONTHLY");
   const planFeatures = new Map<string, string[]>(
-    plans.map((plan) => [
-      plan.id,
-      JSON.parse(plan.featuresJson || "[]") as string[],
-    ])
+    plans.map((plan) => [plan.id, safeParseFeatures(plan.featuresJson)])
   );
   const comparisonFeatures = Array.from(
     new Set(

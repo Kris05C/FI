@@ -1,7 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser } from "@/lib/auth/session";
-import { verifyRazorpaySubscriptionSignature } from "@/lib/payments/razorpay-subscriptions";
+import {
+  cancelRazorpaySubscription,
+  fetchRazorpaySubscription,
+  verifyRazorpaySubscriptionSignature,
+} from "@/lib/payments/razorpay-subscriptions";
+
+function computePeriodEnd(start: Date, interval: string): Date {
+  const end = new Date(start);
+  if (interval === "YEARLY") {
+    end.setUTCFullYear(end.getUTCFullYear() + 1);
+  } else {
+    end.setUTCMonth(end.getUTCMonth() + 1);
+  }
+  return end;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -39,6 +53,7 @@ export async function POST(req: NextRequest) {
         providerSubId: providerSubscriptionId,
         userId: user.id,
       },
+      include: { plan: true },
     });
     if (!subscription) {
       return NextResponse.json({ error: "Subscription not found" }, { status: 404 });
@@ -57,13 +72,58 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const updated =
+    let updated =
       subscription.status === "CREATED"
         ? await prisma.subscription.update({
             where: { id: subscription.id },
             data: { status: "AUTHENTICATED" },
+            include: { plan: true },
           })
         : subscription;
+
+    // Server-side authoritative status sync with Razorpay API in case webhook delivery is delayed
+    if (updated.status !== "ACTIVE") {
+      const remoteSub = await fetchRazorpaySubscription(providerSubscriptionId).catch(
+        () => null
+      );
+      if (remoteSub && remoteSub.status === "active" && (remoteSub.paid_count ?? 0) >= 1) {
+        const periodStart = remoteSub.current_start
+          ? new Date(remoteSub.current_start * 1000)
+          : new Date();
+        const periodEnd = remoteSub.current_end
+          ? new Date(remoteSub.current_end * 1000)
+          : computePeriodEnd(periodStart, updated.interval);
+
+        const priorActive = await prisma.subscription.findMany({
+          where: {
+            userId: user.id,
+            status: "ACTIVE",
+            id: { not: updated.id },
+          },
+          select: { id: true, providerSubId: true },
+        });
+        for (const oldSub of priorActive) {
+          if (oldSub.providerSubId) {
+            await cancelRazorpaySubscription(oldSub.providerSubId).catch(() => {});
+          }
+        }
+        await prisma.subscription.updateMany({
+          where: { userId: user.id, status: "ACTIVE", id: { not: updated.id } },
+          data: { status: "CANCELED", canceledAt: new Date(), checkoutLockUserId: null },
+        });
+
+        updated = await prisma.subscription.update({
+          where: { id: updated.id },
+          data: {
+            status: "ACTIVE",
+            checkoutLockUserId: null,
+            currentPeriodStart: periodStart,
+            currentPeriodEnd: periodEnd,
+          },
+          include: { plan: true },
+        });
+      }
+    }
 
     return NextResponse.json({
       success: true,

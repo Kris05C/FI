@@ -18,6 +18,20 @@ function getSessionSecret(): string {
   return secret || "fi_default_secret_fallback_key_2026";
 }
 
+export function isSessionSecretConfigured(): boolean {
+  if (process.env.NODE_ENV !== "production") {
+    return true;
+  }
+  const secret = process.env.AUTH_SECRET || "";
+  return Buffer.byteLength(secret, "utf8") >= 32 && !secret.startsWith("replace-with-");
+}
+
+export function isBootstrapAdminEmail(email: string): boolean {
+  const configured = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase();
+  if (!configured) return false;
+  return email.trim().toLowerCase() === configured;
+}
+
 async function getCryptoKey(): Promise<CryptoKey> {
   const enc = new TextEncoder();
   return crypto.subtle.importKey(

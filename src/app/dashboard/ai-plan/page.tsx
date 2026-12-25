@@ -35,12 +35,25 @@ export default async function DashboardAIPlanPage() {
 
   const subscription = activeSub || pendingSub;
 
-  const usage = await prisma.usageRecord.aggregate({
-    where: activeSub
-      ? { subscriptionId: activeSub.id, timestamp: { gte: quotaPeriodStart } }
-      : { userId: user.id, subscriptionId: null, timestamp: { gte: quotaPeriodStart } },
-    _sum: { unitsConsumed: true },
-  });
+  const [usage, recentUsage] = await Promise.all([
+    prisma.usageRecord.aggregate({
+      where: activeSub
+        ? { subscriptionId: activeSub.id, timestamp: { gte: quotaPeriodStart } }
+        : { userId: user.id, subscriptionId: null, timestamp: { gte: quotaPeriodStart } },
+      _sum: { unitsConsumed: true },
+    }),
+    prisma.usageRecord.findMany({
+      where: { userId: user.id },
+      orderBy: { timestamp: "desc" },
+      take: 8,
+      select: {
+        id: true,
+        serviceName: true,
+        unitsConsumed: true,
+        timestamp: true,
+      },
+    }),
+  ]);
 
   const unitsUsed = usage._sum.unitsConsumed ?? 0;
   const quotaLimit = activeSub ? activeSub.plan.monthlyQuotaUnits : 100;
@@ -50,6 +63,12 @@ export default async function DashboardAIPlanPage() {
       subscription={subscription}
       unitsUsed={unitsUsed}
       quotaLimit={quotaLimit}
+      recentUsage={recentUsage.map((r) => ({
+        id: r.id,
+        serviceName: r.serviceName,
+        unitsConsumed: r.unitsConsumed,
+        timestamp: r.timestamp.toISOString(),
+      }))}
     />
   );
 }

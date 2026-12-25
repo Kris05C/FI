@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatPaise, formatDate } from "@/lib/formatters";
+import { formatPaise, formatDate, formatDateTime } from "@/lib/formatters";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,19 +29,38 @@ interface SubscriptionWithPlan {
   };
 }
 
+interface UsageItem {
+  id: string;
+  serviceName: string;
+  unitsConsumed: number;
+  timestamp: string;
+}
+
+const AI_SERVICES = [
+  { value: "AI_CHAT", label: "Engineering Chat" },
+  { value: "AI_CODE_REVIEW", label: "Code Review" },
+  { value: "TUTOR_CHAT", label: "Concept Tutor" },
+] as const;
+
 export function AIPlanView({
   subscription,
   unitsUsed,
   quotaLimit,
+  recentUsage = [],
 }: {
   subscription: SubscriptionWithPlan | null;
   unitsUsed: number;
   quotaLimit: number;
+  recentUsage?: UsageItem[];
 }) {
   const router = useRouter();
   const [currentUsage, setCurrentUsage] = useState(unitsUsed);
+  const [service, setService] = useState<string>("AI_CHAT");
   const [prompt, setPrompt] = useState("");
-  const [aiOutput, setAiOutput] = useState<string | null>(null);
+  const [history, setHistory] = useState<
+    Array<{ id: string; service: string; prompt: string; reply: string }>
+  >([]);
+  const [usageLogs, setUsageLogs] = useState<UsageItem[]>(recentUsage);
   const [submitting, setSubmitting] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
 
@@ -65,7 +84,8 @@ export function AIPlanView({
 
   const handleRunAICall = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!prompt.trim()) return;
+    const submittedPrompt = prompt.trim();
+    if (!submittedPrompt) return;
 
     setSubmitting(true);
     setChatError(null);
@@ -75,8 +95,8 @@ export function AIPlanView({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          prompt,
-          service: "AI_CHAT",
+          prompt: submittedPrompt,
+          service,
         }),
       });
 
@@ -85,7 +105,25 @@ export function AIPlanView({
         throw new Error(data.error || "AI call rejected");
       }
 
-      setAiOutput(data.text);
+      setHistory((prev) => [
+        {
+          id: `${Date.now()}`,
+          service,
+          prompt: submittedPrompt,
+          reply: data.text,
+        },
+        ...prev,
+      ]);
+      setUsageLogs((prev) => [
+        {
+          id: `local-${Date.now()}`,
+          serviceName: service,
+          unitsConsumed: 1,
+          timestamp: new Date().toISOString(),
+        },
+        ...prev.slice(0, 7),
+      ]);
+      setPrompt("");
       setCurrentUsage((prev) => prev + 1);
     } catch (err: unknown) {
       setChatError(err instanceof Error ? err.message : "AI call rejected");
@@ -260,6 +298,23 @@ export function AIPlanView({
               )}
 
               <form onSubmit={handleRunAICall} className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  {AI_SERVICES.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => setService(item.value)}
+                      className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                        service === item.value
+                          ? "bg-indigo-600/25 border-indigo-500/50 text-indigo-200"
+                          : "bg-slate-950/70 border-slate-800 text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
                 <textarea
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
@@ -285,17 +340,43 @@ export function AIPlanView({
                 </div>
               </form>
 
-              {aiOutput && (
-                <div className="mt-4 p-4 bg-slate-950/95 rounded-xl border border-indigo-500/25 space-y-2 animate-scale-in">
-                  <div className="flex items-center justify-between text-xs text-indigo-400 font-semibold border-b border-slate-800 pb-2">
-                    <span className="flex items-center">
-                      <Sparkles className="w-3.5 h-3.5 mr-1" />
-                      AI Assistant Response
-                    </span>
-                    <Badge variant="brand">AI-generated</Badge>
-                  </div>
-                  <div className="text-xs sm:text-sm text-slate-300 font-mono whitespace-pre-wrap leading-relaxed pt-1">
-                    {aiOutput}
+              {history.length > 0 && (
+                <div className="space-y-3 pt-2">
+                  {history.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="p-4 bg-slate-950/95 rounded-xl border border-indigo-500/25 space-y-2 animate-scale-in"
+                    >
+                      <div className="flex items-center justify-between text-xs text-indigo-400 font-semibold border-b border-slate-800 pb-2">
+                        <span className="flex items-center">
+                          <Sparkles className="w-3.5 h-3.5 mr-1" />
+                          {entry.service.replace(/_/g, " ")}
+                        </span>
+                        <Badge variant="brand">AI-generated</Badge>
+                      </div>
+                      <div className="text-xs text-slate-400">
+                        <strong className="text-slate-200">Prompt:</strong> {entry.prompt}
+                      </div>
+                      <div className="text-xs sm:text-sm text-slate-300 font-mono whitespace-pre-wrap leading-relaxed pt-1">
+                        {entry.reply}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {usageLogs.length > 0 && (
+                <div className="pt-4 border-t border-slate-800/80 space-y-2">
+                  <div className="text-xs font-semibold text-slate-300">Recent Metered Usage</div>
+                  <div className="divide-y divide-slate-800/60 border border-slate-800 rounded-xl bg-slate-950/60 text-xs">
+                    {usageLogs.map((u) => (
+                      <div key={u.id} className="px-3 py-2 flex items-center justify-between">
+                        <span className="font-mono text-slate-300">{u.serviceName}</span>
+                        <span className="text-slate-500">
+                          {u.unitsConsumed} unit • {formatDateTime(u.timestamp)}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

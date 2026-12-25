@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db/prisma";
+import { prisma, isPostgresUrlConfigured } from "@/lib/db/prisma";
 import bcrypt from "bcryptjs";
-import { setSessionCookie } from "@/lib/auth/session";
+import {
+  setSessionCookie,
+  isSessionSecretConfigured,
+  isBootstrapAdminEmail,
+} from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
 export async function POST(req: NextRequest) {
@@ -12,6 +16,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Too many sign-up attempts. Please wait a minute." },
         { status: 429 }
+      );
+    }
+
+    if (!isPostgresUrlConfigured()) {
+      return NextResponse.json(
+        { error: "Database is not configured. Set PostgreSQL DATABASE_URL and restart." },
+        { status: 503 }
+      );
+    }
+
+    if (!isSessionSecretConfigured()) {
+      return NextResponse.json(
+        { error: "Server session secret (AUTH_SECRET) is not configured." },
+        { status: 503 }
       );
     }
 
@@ -73,21 +91,42 @@ export async function POST(req: NextRequest) {
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password, salt);
 
+    let initialRole: "LEARNER" | "ADMIN" = "LEARNER";
+    if (isBootstrapAdminEmail(cleanEmail)) {
+      const adminCount = await prisma.user.count({ where: { role: "ADMIN" } });
+      if (adminCount === 0) {
+        initialRole = "ADMIN";
+      }
+    }
+
     const newUser = await prisma.user.create({
       data: {
         name: cleanName,
         email: cleanEmail,
         passwordHash,
-        role: "LEARNER",
+        role: initialRole,
         emailVerifiedAt: new Date(),
       },
     });
+
+    if (initialRole === "ADMIN") {
+      await prisma.auditLog.create({
+        data: {
+          actorId: newUser.id,
+          action: "USER_ROLE_CHANGE",
+          resource: "User",
+          targetId: newUser.id,
+          details: JSON.stringify({ event: "ADMIN_BOOTSTRAP", role: "ADMIN" }),
+          ipAddress: ip,
+        },
+      });
+    }
 
     await setSessionCookie({
       id: newUser.id,
       name: newUser.name,
       email: newUser.email,
-      role: "LEARNER",
+      role: initialRole,
     });
 
     return NextResponse.json({
@@ -101,9 +140,16 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Sign-up error:", error);
+    const isDbError =
+      error?.name === "PrismaClientInitializationError" ||
+      String(error?.message || "").includes("Can't reach database");
     return NextResponse.json(
-      { error: "Failed to create user account" },
-      { status: 500 }
+      {
+        error: isDbError
+          ? "Database connection unavailable. Please verify DATABASE_URL."
+          : "Failed to create user account",
+      },
+      { status: isDbError ? 503 : 500 }
     );
   }
 }

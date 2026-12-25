@@ -95,8 +95,14 @@ export function CourseActions({
 
         <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
           <Edit3 className="w-3.5 h-3.5 mr-1" />
-          Edit
+          Quick Edit
         </Button>
+
+        <Link href={`/admin/courses/${course.id}`}>
+          <Button variant="outline" size="sm">
+            Curriculum
+          </Button>
+        </Link>
 
         <Link href={`/courses/${course.slug}`}>
           <Button variant="ghost" size="sm">

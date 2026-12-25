@@ -6,10 +6,13 @@ import {
   canManageRefunds,
   canManageCourses,
   canManageOrders,
+  canManagePlans,
   canManageTickets,
+  canManageUsers,
   canViewAuditLogs,
   canViewFinancialAnalytics,
 } from "@/lib/permissions/rbac";
+import { isBootstrapAdminEmail } from "@/lib/auth/session";
 import { getGoogleAuthUrl } from "@/lib/auth/google";
 import {
   DemoSandboxPaymentAdapter,
@@ -77,6 +80,15 @@ async function runAcceptanceTests() {
   assert(canManageOrders("ADMIN") === true && canManageOrders("CONTENT_MANAGER") === false, "Only ADMIN can manage orders");
   assert(canManageTickets("ADMIN") === true && canManageTickets("CONTENT_MANAGER") === false, "Only ADMIN can manage support tickets");
   assert(canViewAuditLogs("ADMIN") === true && canViewAuditLogs("CONTENT_MANAGER") === false, "Only ADMIN can view audit logs");
+  assert(canManagePlans("ADMIN") === true && canManagePlans("CONTENT_MANAGER") === false, "Only ADMIN can manage subscription plans");
+  assert(canManageUsers("ADMIN") === true && canManageUsers("CONTENT_MANAGER") === false, "Only ADMIN can manage user roles");
+
+  const prevBootstrap = process.env.ADMIN_BOOTSTRAP_EMAIL;
+  process.env.ADMIN_BOOTSTRAP_EMAIL = "founder@example.com";
+  assert(isBootstrapAdminEmail("FOUNDER@example.com") === true, "Bootstrap admin email matches case-insensitively");
+  assert(isBootstrapAdminEmail("other@example.com") === false, "Bootstrap admin email rejects non-matching email");
+  if (prevBootstrap === undefined) delete process.env.ADMIN_BOOTSTRAP_EMAIL;
+  else process.env.ADMIN_BOOTSTRAP_EMAIL = prevBootstrap;
 
   // 4. Sample Seed Database Guard
   console.log("\n--- 4. Sample Seed Database Guard ---");

@@ -65,6 +65,33 @@ async function reserveQuotaUnit(userId: string, service: string): Promise<{
             };
           }
 
+          const monthlyBudgetInr = Number(process.env.AI_MONTHLY_COST_BUDGET_INR || "0");
+          const unitCostPaise = Math.max(
+            1,
+            Number(process.env.AI_ESTIMATED_UNIT_COST_PAISE || "50")
+          );
+          if (
+            Number.isFinite(monthlyBudgetInr) &&
+            monthlyBudgetInr > 0 &&
+            Number.isFinite(unitCostPaise)
+          ) {
+            const globalUsage = await tx.usageRecord.aggregate({
+              where: { timestamp: { gte: quotaPeriodStart } },
+              _sum: { unitsConsumed: true },
+            });
+            const totalUnitsThisMonth = globalUsage._sum.unitsConsumed ?? 0;
+            const estimatedSpendPaise = (totalUnitsThisMonth + 1) * unitCostPaise;
+            if (estimatedSpendPaise > Math.round(monthlyBudgetInr * 100)) {
+              return {
+                ok: false as const,
+                error:
+                  "Platform monthly AI spend cap reached. Please contact support or try again next billing cycle.",
+                quotaRemaining: 0,
+                statusCode: 503,
+              };
+            }
+          }
+
           const record = await tx.usageRecord.create({
             data: {
               userId,
