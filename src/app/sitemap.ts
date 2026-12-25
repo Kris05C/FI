@@ -1,8 +1,10 @@
 import { MetadataRoute } from "next";
+import { prisma, isPostgresUrlConfigured } from "@/lib/db/prisma";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+export const dynamic = "force-dynamic";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -22,7 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${APP_URL}/pricing`,
       lastModified: now,
       changeFrequency: "weekly",
-      priority: 0.8,
+      priority: 0.85,
     },
     {
       url: `${APP_URL}/about`,
@@ -35,18 +37,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.6,
-    },
-    {
-      url: `${APP_URL}/auth/signin`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.5,
-    },
-    {
-      url: `${APP_URL}/auth/signup`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.5,
     },
     {
       url: `${APP_URL}/legal/terms`,
@@ -68,5 +58,27 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  return staticRoutes;
+  if (!isPostgresUrlConfigured()) {
+    return staticRoutes;
+  }
+
+  try {
+    const courses = await prisma.course.findMany({
+      where: { published: true },
+      select: { slug: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+    });
+
+    const courseRoutes: MetadataRoute.Sitemap = courses.map((course) => ({
+      url: `${APP_URL}/courses/${course.slug}`,
+      lastModified: course.updatedAt,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    }));
+
+    return [...staticRoutes, ...courseRoutes];
+  } catch (err) {
+    console.error("[sitemap] Failed to fetch course URLs:", err);
+    return staticRoutes;
+  }
 }

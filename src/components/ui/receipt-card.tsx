@@ -58,33 +58,33 @@ export function ReceiptCard({
         </div>
       )}
       {/* Top Header */}
-      <div className="p-6 border-b border-slate-800/80 flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-indigo-600/30">
+      <div className="p-4 sm:p-6 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center space-x-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-indigo-600/30 shrink-0">
             FI
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="text-xs uppercase tracking-widest text-slate-400 font-semibold">
               Official Tax Invoice & Receipt
             </span>
-            <h4 className="text-sm font-semibold text-slate-200">
+            <h4 className="text-sm font-semibold text-slate-200 truncate">
               {BRAND_CONFIG.legalName}
             </h4>
             {BRAND_CONFIG.gstin && (
-              <div className="text-[11px] font-mono text-slate-400">
+              <div className="text-[11px] font-mono text-slate-400 break-all">
                 GSTIN: {BRAND_CONFIG.gstin}
               </div>
             )}
             {BRAND_CONFIG.businessAddress && (
-              <div className="text-[11px] text-slate-500 max-w-xs">
+              <div className="text-[11px] text-slate-500 max-w-xs break-words">
                 {BRAND_CONFIG.businessAddress}
               </div>
             )}
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-left sm:text-right shrink-0">
           <div className="text-xs text-slate-500">Order ID</div>
-          <div className="text-xs font-mono font-medium text-slate-300">
+          <div className="text-xs font-mono font-medium text-slate-300 break-all">
             {receipt.orderId}
           </div>
         </div>
@@ -115,17 +115,17 @@ export function ReceiptCard({
       </div>
 
       {/* Breakdown Details */}
-      <div className="p-6 space-y-4 text-sm">
-        <div className="flex justify-between items-center pb-3 border-b border-slate-800/80">
-          <span className="text-slate-400">Purchased Item</span>
-          <span className="font-medium text-slate-200 text-right max-w-xs truncate">
+      <div className="p-4 sm:p-6 space-y-4 text-sm">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pb-3 border-b border-slate-800/80">
+          <span className="text-slate-400 shrink-0">Purchased Item</span>
+          <span className="font-medium text-slate-200 sm:text-right sm:max-w-xs break-words">
             {receipt.itemTitle}
           </span>
         </div>
 
-        <div className="flex justify-between items-center pb-3 border-b border-slate-800/80">
-          <span className="text-slate-400">Payment Method</span>
-          <span className="font-mono text-slate-200">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pb-3 border-b border-slate-800/80">
+          <span className="text-slate-400 shrink-0">Payment Method</span>
+          <span className="font-mono text-slate-200 break-all sm:text-right">
             {receipt.paymentMethod} ({receipt.maskedReference})
           </span>
         </div>
@@ -160,16 +160,17 @@ export function ReceiptCard({
       </div>
 
       {/* Trust & Verification Footer */}
-      <div className="px-6 py-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+      <div className="px-4 sm:px-6 py-4 bg-slate-950/80 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
         <div className="flex items-center space-x-1.5">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
+          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>Verified FI Transaction Record</span>
         </div>
-        <div className="flex space-x-2">
+        <div className="flex items-center space-x-3">
           {onHelp && (
             <button
+              type="button"
               onClick={onHelp}
-              className="inline-flex items-center text-slate-400 hover:text-white transition-colors"
+              className="inline-flex items-center min-h-[36px] px-2 text-slate-400 hover:text-white transition-colors"
             >
               <HelpCircle className="w-3.5 h-3.5 mr-1" />
               Help
@@ -177,8 +178,9 @@ export function ReceiptCard({
           )}
           {onDownload && (
             <button
+              type="button"
               onClick={onDownload}
-              className="inline-flex items-center text-indigo-400 hover:text-indigo-300 transition-colors"
+              className="inline-flex items-center min-h-[36px] px-2 text-indigo-400 hover:text-indigo-300 transition-colors"
             >
               <Download className="w-3.5 h-3.5 mr-1" />
               Download

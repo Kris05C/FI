@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/layout/navbar";
@@ -25,7 +25,15 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: "#060913",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
@@ -86,11 +94,19 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/logo.png" }],
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: BRAND_CONFIG.name,
+  },
+  formatDetection: {
+    telephone: false,
+    date: false,
+    email: false,
+    address: false,
+  },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "",
-  },
-  alternates: {
-    canonical: APP_URL,
   },
 };
 
@@ -113,38 +129,52 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "Organization",
-              name: "Fi",
-              url: APP_URL,
-              logo: `${APP_URL}/logo.png`,
-              description:
-                "AI subscriptions and technology courses for learners adapting to a changing technology landscape.",
-              founder: {
-                "@type": "Person",
-                name: BRAND_CONFIG.founderName,
-                jobTitle: "CEO & Founder",
-                ...(BRAND_CONFIG.founderAvatarUrl
-                  ? {
-                      image: BRAND_CONFIG.founderAvatarUrl.startsWith("http")
-                        ? BRAND_CONFIG.founderAvatarUrl
-                        : `${APP_URL}${BRAND_CONFIG.founderAvatarUrl}`,
-                    }
-                  : {}),
-              },
-              ...(BRAND_CONFIG.supportEmail
-                ? {
-                    contactPoint: {
-                      "@type": "ContactPoint",
-                      email: BRAND_CONFIG.supportEmail,
-                      contactType: "customer support",
-                    },
-                  }
-                : {}),
+              "@graph": [
+                {
+                  "@type": "Organization",
+                  name: BRAND_CONFIG.name,
+                  url: APP_URL,
+                  logo: `${APP_URL}/logo.png`,
+                  description:
+                    "AI subscriptions and technology courses for learners adapting to a changing technology landscape.",
+                  founder: {
+                    "@type": "Person",
+                    name: BRAND_CONFIG.founderName,
+                    jobTitle: "CEO & Founder",
+                    ...(BRAND_CONFIG.founderAvatarUrl
+                      ? {
+                          image: BRAND_CONFIG.founderAvatarUrl.startsWith("http")
+                            ? BRAND_CONFIG.founderAvatarUrl
+                            : `${APP_URL}${BRAND_CONFIG.founderAvatarUrl}`,
+                        }
+                      : {}),
+                  },
+                  ...(BRAND_CONFIG.supportEmail
+                    ? {
+                        contactPoint: {
+                          "@type": "ContactPoint",
+                          email: BRAND_CONFIG.supportEmail,
+                          contactType: "customer support",
+                        },
+                      }
+                    : {}),
+                },
+                {
+                  "@type": "WebSite",
+                  name: BRAND_CONFIG.name,
+                  url: APP_URL,
+                  potentialAction: {
+                    "@type": "SearchAction",
+                    target: `${APP_URL}/courses?q={search_term_string}`,
+                    "query-input": "required name=search_term_string",
+                  },
+                },
+              ],
             }),
           }}
         />
       </head>
-      <body className="bg-[#060913] text-slate-100 min-h-screen flex flex-col antialiased font-sans relative">
+      <body className="bg-[#060913] text-slate-100 min-h-dvh flex flex-col antialiased font-sans relative overflow-x-clip pb-[env(safe-area-inset-bottom)]">
         <ScrollProgressBar />
         <CinematicBackdrop />
         <Navbar user={user} />

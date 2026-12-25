@@ -56,37 +56,42 @@ export function SidebarNav({
   const pathname = usePathname();
 
   return (
-    <nav className="glass-card rounded-2xl p-2 space-y-1">
-      {items.map((item) => {
-        const Icon = ICONS[item.icon];
-        const isActive = item.exact
-          ? pathname === item.href
-          : pathname === item.href || pathname.startsWith(item.href + "/");
+    <nav
+      className="glass-card rounded-2xl p-2 space-y-2"
+      aria-label="Section navigation"
+    >
+      <div className="flex md:flex-col overflow-x-auto md:overflow-visible no-scrollbar gap-1.5 md:gap-0 md:space-y-1 snap-x">
+        {items.map((item) => {
+          const Icon = ICONS[item.icon];
+          const isActive = item.exact
+            ? pathname === item.href
+            : pathname === item.href || pathname.startsWith(item.href + "/");
 
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`group flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium transition-all duration-200 ${
-              textSize === "xs" ? "text-xs" : "text-sm"
-            } ${
-              isActive
-                ? "bg-indigo-600/20 text-white border border-indigo-500/35 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]"
-                : "text-slate-300 hover:text-white hover:bg-slate-800/70 hover:translate-x-0.5 border border-transparent"
-            }`}
-          >
-            <Icon
-              className={`w-4 h-4 shrink-0 transition-colors ${
-                isActive ? "text-indigo-400" : "text-slate-400 group-hover:text-indigo-300"
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`group flex items-center space-x-2.5 md:space-x-3 px-3.5 py-2.5 min-h-[44px] rounded-xl font-medium transition-all duration-200 shrink-0 md:shrink snap-start ${
+                textSize === "xs" ? "text-xs" : "text-sm"
+              } ${
+                isActive
+                  ? "bg-indigo-600/20 text-white border border-indigo-500/35 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]"
+                  : "text-slate-300 hover:text-white hover:bg-slate-800/70 md:hover:translate-x-0.5 border border-transparent"
               }`}
-            />
-            <span className="truncate">{item.label}</span>
-            {isActive && (
-              <span className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.9)]" />
-            )}
-          </Link>
-        );
-      })}
+            >
+              <Icon
+                className={`w-4 h-4 shrink-0 transition-colors ${
+                  isActive ? "text-indigo-400" : "text-slate-400 group-hover:text-indigo-300"
+                }`}
+              />
+              <span className="whitespace-nowrap md:truncate">{item.label}</span>
+              {isActive && (
+                <span className="hidden md:inline-block ml-auto w-1.5 h-1.5 rounded-full bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.9)]" />
+              )}
+            </Link>
+          );
+        })}
+      </div>
       {footer && <div className="pt-2 border-t border-slate-800/80">{footer}</div>}
     </nav>
   );

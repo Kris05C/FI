@@ -72,11 +72,11 @@ export function PricingView({
       {/* Interval Toggle */}
       <ScrollReveal>
         <div className="flex flex-col items-center justify-center space-y-3">
-          <div className="glass-panel p-1.5 rounded-2xl inline-flex items-center shadow-xl">
+          <div className="glass-panel p-1.5 rounded-2xl inline-flex items-center shadow-xl max-w-full">
             <button
               type="button"
               onClick={() => setInterval("MONTHLY")}
-              className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 ${
+              className={`px-4 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${
                 interval === "MONTHLY"
                   ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/35"
                   : "text-slate-400 hover:text-white"
@@ -87,7 +87,7 @@ export function PricingView({
             <button
               type="button"
               onClick={() => setInterval("YEARLY")}
-              className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 flex items-center space-x-1.5 ${
+              className={`px-4 sm:px-5 py-2.5 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition-all duration-300 flex items-center space-x-1.5 ${
                 interval === "YEARLY"
                   ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/35"
                   : "text-slate-400 hover:text-white"
@@ -186,10 +186,13 @@ export function PricingView({
 
       {/* Catalog-driven feature comparison */}
       <ScrollReveal direction="cinema">
-        <div className="glass-panel rounded-2xl p-6 sm:p-8">
-          <h3 className="text-xl font-bold font-display text-white mb-6">Plan Feature Comparison</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
+        <div className="glass-panel rounded-2xl p-4 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-6">
+            <h3 className="text-lg sm:text-xl font-bold font-display text-white">Plan Feature Comparison</h3>
+            <span className="text-[11px] text-slate-400 sm:hidden">Swipe horizontally to compare →</span>
+          </div>
+          <div className="overflow-x-auto -mx-1 px-1">
+            <table className="w-full min-w-[540px] text-left text-sm text-slate-300">
               <thead className="text-xs uppercase text-slate-400 border-b border-slate-800 bg-slate-950/60">
                 <tr>
                   <th className="py-3 px-4">Feature</th>

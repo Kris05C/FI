@@ -159,7 +159,7 @@ export default async function AdminAnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
+              <table className="w-full min-w-[680px] text-left text-xs text-slate-300">
                 <thead className="bg-slate-950/80 uppercase text-[10px] text-slate-400 border-b border-slate-800">
                   <tr>
                     <th className="py-3 px-4">Order ID</th>

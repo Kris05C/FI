@@ -67,16 +67,16 @@ export function Architecture3DShowcase() {
 
   return (
     <Tilt3DCard intensity={5} className="rounded-3xl">
-      <div className="glass-panel rounded-3xl p-6 sm:p-8 lg:p-10 relative overflow-hidden border-scan">
+      <div className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-8 lg:p-10 relative overflow-hidden border-scan">
         <div className="absolute inset-0 perspective-grid opacity-30 pointer-events-none" />
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
           {/* Left selector stack */}
-          <div className="lg:col-span-5 space-y-3">
+          <div className="lg:col-span-5 min-w-0 space-y-3">
             <div className="text-xs uppercase tracking-widest text-indigo-400 font-semibold font-display mb-2">
               Interactive Architecture Blueprint
             </div>
-            <h3 className="text-2xl sm:text-3xl font-bold font-display text-white tracking-tight mb-4">
+            <h3 className="text-xl sm:text-3xl font-bold font-display text-white tracking-tight mb-4">
               Built like real enterprise software.
             </h3>
 
@@ -89,9 +89,9 @@ export function Architecture3DShowcase() {
                     key={pillar.id}
                     type="button"
                     onClick={() => setActiveId(pillar.id)}
-                    className={`w-full text-left p-3.5 rounded-2xl border transition-all duration-300 flex items-center justify-between ${
+                    className={`w-full text-left p-3 sm:p-3.5 rounded-2xl border transition-all duration-300 flex items-center justify-between gap-2 ${
                       isSelected
-                        ? "bg-indigo-600/20 border-indigo-500/50 text-white shadow-lg shadow-indigo-950/50 translate-x-1"
+                        ? "bg-indigo-600/20 border-indigo-500/50 text-white shadow-lg shadow-indigo-950/50 sm:translate-x-1"
                         : "bg-slate-950/50 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:border-slate-700"
                     }`}
                   >
@@ -118,42 +118,41 @@ export function Architecture3DShowcase() {
           </div>
 
           {/* Right 3D Elevated Code & Telemetry Card */}
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 min-w-0">
             <div
               key={active.id}
               className="rounded-2xl bg-[#050811]/95 border border-slate-800 shadow-2xl overflow-hidden animate-scale-in"
-              style={{ transform: "translateZ(20px)" }}
             >
               {/* Terminal Top Bar */}
-              <div className="px-5 py-3.5 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-                  <span className="ml-2 text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
-                    <Terminal className="w-3.5 h-3.5 text-indigo-400" />
+              <div className="px-3.5 sm:px-5 py-3 sm:py-3.5 bg-slate-900/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80 shrink-0" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80 shrink-0" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80 shrink-0" />
+                  <span className="ml-1 sm:ml-2 text-[11px] font-mono text-slate-400 flex items-center gap-1.5 truncate">
+                    <Terminal className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                     fi-core/{active.id}.ts
                   </span>
                 </div>
-                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shrink-0">
                   {active.badge}
                 </span>
               </div>
 
-              <div className="p-6 space-y-5">
-                <div className="flex items-start gap-3.5">
-                  <div className="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center shrink-0">
+              <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
+                <div className="flex items-start gap-3 sm:gap-3.5">
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center shrink-0">
                     <ActiveIcon className="w-5 h-5 text-indigo-300" />
                   </div>
-                  <div>
-                    <h4 className="text-lg font-bold font-display text-white">{active.title}</h4>
+                  <div className="min-w-0">
+                    <h4 className="text-base sm:text-lg font-bold font-display text-white">{active.title}</h4>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mt-1">
                       {active.summary}
                     </p>
                   </div>
                 </div>
 
-                <pre className="p-4 rounded-xl bg-slate-950 border border-slate-800/90 text-xs font-mono text-indigo-200 overflow-x-auto leading-relaxed">
+                <pre className="p-3.5 sm:p-4 rounded-xl bg-slate-950 border border-slate-800/90 text-[11px] sm:text-xs font-mono text-indigo-200 overflow-x-auto leading-relaxed">
                   <code>{active.code}</code>
                 </pre>
               </div>

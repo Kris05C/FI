@@ -7,6 +7,7 @@ import { ScrollReveal } from "@/components/ui/motion";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: "Fi Terms of Service — account security, intellectual property, and AI subscription fair use.",
+  alternates: { canonical: "/legal/terms" },
 };
 
 export default function TermsOfServicePage() {

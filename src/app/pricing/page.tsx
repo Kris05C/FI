@@ -12,6 +12,15 @@ export const metadata: Metadata = {
   title: "AI Subscription Plans & Pricing",
   description:
     "Flexible AI subscriptions for developers and engineering teams with predictable monthly quotas and paise-precision billing.",
+  alternates: {
+    canonical: "/pricing",
+  },
+  openGraph: {
+    title: "AI Subscription Plans & Pricing | Fi",
+    description:
+      "Flexible AI subscriptions for developers and engineering teams with predictable monthly quotas and paise-precision billing.",
+    url: "/pricing",
+  },
 };
 
 export default async function PricingPage() {
@@ -54,9 +63,9 @@ export default async function PricingPage() {
         <Ambient3DCanvas variant="violet" />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative z-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 relative z-10">
         <ScrollReveal direction="cinema">
-          <div className="text-center max-w-3xl mx-auto mb-12">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12">
             <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-xs font-semibold mb-4 badge-shine">
               <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
               <span>Transparent AI Quotas</span>

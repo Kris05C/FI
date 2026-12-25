@@ -37,9 +37,18 @@ export function Navbar({ user }: { user?: NavUser | null }) {
     return () => cancelAnimationFrame(id);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+
   return (
     <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 ${
+      className={`sticky top-0 z-50 w-full pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] transition-all duration-300 ${
         scrolled
           ? "border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-2xl shadow-[0_12px_40px_-15px_rgba(0,0,0,0.8)]"
           : "border-b border-slate-900/40 bg-slate-950/55 backdrop-blur-xl"
@@ -132,8 +141,9 @@ export function Navbar({ user }: { user?: NavUser | null }) {
 
           {/* Mobile Hamburger */}
           <button
+            type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="md:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition-all"
+            className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition-all"
             aria-label="Toggle navigation menu"
             aria-expanded={mobileOpen}
           >
@@ -160,11 +170,13 @@ export function Navbar({ user }: { user?: NavUser | null }) {
       {/* Mobile Drawer */}
       <div
         ref={mobileRef}
-        className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out ${
-          mobileOpen ? "max-h-[480px] opacity-100" : "max-h-0 opacity-0"
+        className={`md:hidden transition-all duration-300 ease-in-out ${
+          mobileOpen
+            ? "max-h-[calc(100dvh-4.5rem)] opacity-100 overflow-y-auto overscroll-contain"
+            : "max-h-0 opacity-0 overflow-hidden"
         }`}
       >
-        <div className="border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-2xl px-4 py-4 space-y-1">
+        <div className="border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-2xl px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-1.5">
           {NAV_LINKS.map((link, i) => {
             const active = pathname === link.href || pathname.startsWith(link.href + "/");
             const Icon = link.icon;
@@ -172,7 +184,7 @@ export function Navbar({ user }: { user?: NavUser | null }) {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`flex items-center px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                className={`flex items-center min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   active
                     ? "text-white bg-indigo-500/15 border border-indigo-500/25"
                     : "text-slate-300 hover:text-white hover:bg-slate-800/60"

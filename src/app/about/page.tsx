@@ -10,6 +10,14 @@ import { ScrollReveal, Tilt3DCard, Ambient3DCanvas } from "@/components/ui/motio
 export const metadata: Metadata = {
   title: "About Fi & Leadership",
   description: "Learn about FI's mission to combine AI subscriptions with practical technology learning.",
+  alternates: {
+    canonical: "/about",
+  },
+  openGraph: {
+    title: "About Fi & Leadership | Fi",
+    description: "Learn about FI's mission to combine AI subscriptions with practical technology learning.",
+    url: "/about",
+  },
 };
 
 export default function AboutPage() {
@@ -21,7 +29,7 @@ export default function AboutPage() {
         <Ambient3DCanvas variant="emerald" />
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16 relative z-10">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10 sm:space-y-16 relative z-10">
         {/* Hero */}
         <ScrollReveal direction="cinema">
           <div className="text-center max-w-3xl mx-auto space-y-4">
@@ -41,7 +49,7 @@ export default function AboutPage() {
         {/* Founder & Leadership Section */}
         <ScrollReveal direction="cinema" delay={80}>
           <Tilt3DCard intensity={5} className="rounded-3xl">
-            <div className="bg-gradient-to-br from-slate-900/90 via-slate-900/85 to-indigo-950/50 backdrop-blur-xl border border-indigo-500/25 rounded-3xl p-8 sm:p-12 shadow-2xl space-y-8 border-scan">
+            <div className="bg-gradient-to-br from-slate-900/90 via-slate-900/85 to-indigo-950/50 backdrop-blur-xl border border-indigo-500/25 rounded-2xl sm:rounded-3xl p-5 sm:p-8 lg:p-12 shadow-2xl space-y-6 sm:space-y-8 border-scan">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
                 <div className="text-center md:text-left flex flex-col items-center md:items-start">
                   <FounderAvatar

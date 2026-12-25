@@ -9,6 +9,7 @@ import { BRAND_CONFIG } from "@/config/brand";
 export const metadata: Metadata = {
   title: "Refund & Cancellation Policy",
   description: "Fi Refund & Cancellation Policy — 14-day course refund window and transparent lifecycle.",
+  alternates: { canonical: "/legal/refund-policy" },
 };
 
 export default function RefundPolicyPage() {

@@ -43,6 +43,9 @@ export const metadata: Metadata = {
   title: "Fi – AI Learning & Technology Courses",
   description:
     "AI subscriptions and technology courses for learners adapting to a changing technology landscape.",
+  alternates: {
+    canonical: "/",
+  },
 };
 
 const featureCards = [
@@ -141,24 +144,24 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-dvh">
       {/* ══════════════════════════════════════════════
           HERO SECTION WITH INTERACTIVE 3D SCENE
       ══════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden pt-16 pb-20 md:pt-24 md:pb-28 border-b border-slate-800/50">
+      <section className="relative overflow-hidden pt-10 pb-12 sm:pt-16 sm:pb-20 md:pt-24 md:pb-28 border-b border-slate-800/50">
         <div className="hero-glow" />
         <div className="absolute inset-0 dot-grid opacity-30 pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
             {/* Left Copy & CTAs */}
-            <div className="lg:col-span-7 text-center lg:text-left space-y-6">
-              <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-xs font-semibold tracking-wide animate-fade-in badge-shine">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+            <div className="lg:col-span-7 min-w-0 text-center lg:text-left space-y-5 sm:space-y-6">
+              <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-[11px] sm:text-xs font-semibold tracking-wide animate-fade-in badge-shine">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                 <span>Full-Stack Learning &amp; AI Subscription Platform</span>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl xl:text-6xl font-extrabold font-display tracking-tight text-white leading-[1.1] animate-cinema delay-100">
+              <h1 className="text-3xl sm:text-5xl xl:text-6xl font-extrabold font-display tracking-tight text-white leading-[1.12] animate-cinema delay-100">
                 Learn Modern{" "}
                 <span className="text-animate-gradient">Technology</span>
                 <br />
@@ -228,7 +231,7 @@ export default async function HomePage() {
             </div>
 
             {/* Right Interactive 3D Canvas & Parallax Cards */}
-            <div className="lg:col-span-5 animate-scale-in delay-200">
+            <div className="lg:col-span-5 min-w-0 animate-scale-in delay-200">
               <Hero3DScene />
             </div>
           </div>
@@ -238,15 +241,15 @@ export default async function HomePage() {
       {/* ══════════════════════════════════════════════
           FEATURED COURSES WITH 3D TILT CARDS
       ══════════════════════════════════════════════ */}
-      <section className="py-20 border-b border-slate-800/40">
+      <section className="py-12 sm:py-16 lg:py-20 border-b border-slate-800/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal direction="cinema">
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-12">
               <div>
                 <div className="text-xs uppercase tracking-widest text-indigo-400 font-semibold mb-2">
                   Curated Curriculum
                 </div>
-                <h2 className="text-3xl sm:text-4xl font-bold font-display text-white tracking-tight">
+                <h2 className="text-2xl sm:text-4xl font-bold font-display text-white tracking-tight">
                   Featured Technology Courses
                 </h2>
                 <p className="mt-2 text-slate-400 max-w-xl">
@@ -270,7 +273,7 @@ export default async function HomePage() {
                 : "Courses are being prepared. Check back soon!"}
             </div>
           ) : (
-            <div className="grid md:grid-cols-3 gap-7">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-7">
               {featuredCourses.map((course, i) => (
                 <ScrollReveal key={course.id} delay={i * 120} direction="cinema">
                   <Link href={`/courses/${course.slug}`} className="group block h-full">
@@ -343,7 +346,7 @@ export default async function HomePage() {
       {/* ══════════════════════════════════════════════
           INTERACTIVE 3D ARCHITECTURE BLUEPRINT
       ══════════════════════════════════════════════ */}
-      <section className="py-20 border-b border-slate-800/40 bg-slate-950/35">
+      <section className="py-12 sm:py-16 lg:py-20 border-b border-slate-800/40 bg-slate-950/35">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal direction="cinema">
             <Architecture3DShowcase />
@@ -354,14 +357,14 @@ export default async function HomePage() {
       {/* ══════════════════════════════════════════════
           FEATURES GRID
       ══════════════════════════════════════════════ */}
-      <section className="py-20 bg-slate-950/40 border-b border-slate-800/40">
+      <section className="py-12 sm:py-16 lg:py-20 bg-slate-950/40 border-b border-slate-800/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal direction="cinema">
-            <div className="text-center mb-14">
+            <div className="text-center mb-10 sm:mb-14">
               <div className="text-xs uppercase tracking-widest text-indigo-400 font-semibold mb-3">
                 Why Fi
               </div>
-              <h2 className="text-3xl sm:text-4xl font-bold font-display text-white tracking-tight">
+              <h2 className="text-2xl sm:text-4xl font-bold font-display text-white tracking-tight">
                 Everything you need to level up
               </h2>
               <p className="mt-3 text-slate-400 max-w-2xl mx-auto">
@@ -396,11 +399,11 @@ export default async function HomePage() {
           AI PLAN CTA
       ══════════════════════════════════════════════ */}
       {popularPlan && (
-        <section className="py-20 border-b border-slate-800/40">
+        <section className="py-12 sm:py-16 lg:py-20 border-b border-slate-800/40">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <ScrollReveal direction="scale">
               <Tilt3DCard intensity={5} className="rounded-3xl">
-                <div className="relative p-8 sm:p-12 rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-indigo-950/55 via-slate-900/85 to-slate-950 overflow-hidden border-scan shadow-2xl">
+                <div className="relative p-6 sm:p-12 rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-indigo-950/55 via-slate-900/85 to-slate-950 overflow-hidden border-scan shadow-2xl">
                   <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(99,102,241,0.18),transparent)] pointer-events-none" />
                   <div className="relative z-10">
                     <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold mb-5 badge-shine">
@@ -446,11 +449,11 @@ export default async function HomePage() {
       {/* ══════════════════════════════════════════════
           FAQ ACCORDION
       ══════════════════════════════════════════════ */}
-      <section className="py-20">
+      <section className="py-12 sm:py-16 lg:py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal direction="cinema">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl sm:text-4xl font-bold font-display text-white tracking-tight">
+            <div className="text-center mb-8 sm:mb-12">
+              <h2 className="text-2xl sm:text-4xl font-bold font-display text-white tracking-tight">
                 Frequently Asked Questions
               </h2>
               <p className="text-slate-400 mt-2 text-sm">
@@ -468,11 +471,11 @@ export default async function HomePage() {
       {/* ══════════════════════════════════════════════
           FINAL CTA
       ══════════════════════════════════════════════ */}
-      <section className="py-20 border-t border-slate-800/40 relative overflow-hidden">
+      <section className="py-12 sm:py-16 lg:py-20 border-t border-slate-800/40 relative overflow-hidden">
         <div className="hero-glow opacity-55" />
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <ScrollReveal direction="cinema">
-            <h2 className="text-3xl sm:text-4xl font-bold font-display text-white mb-4 tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-bold font-display text-white mb-4 tracking-tight">
               Ready to build production-grade systems?
             </h2>
             <p className="text-slate-400 mb-8 text-base">

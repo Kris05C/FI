@@ -17,6 +17,15 @@ export const metadata: Metadata = {
   title: "Technology Course Catalogue",
   description:
     "Browse production-proven full-stack, AI engineering, cloud, Kubernetes, data engineering, and cybersecurity courses on Fi.",
+  alternates: {
+    canonical: "/courses",
+  },
+  openGraph: {
+    title: "Technology Course Catalogue | Fi",
+    description:
+      "Browse production-proven full-stack, AI engineering, cloud, Kubernetes, data engineering, and cybersecurity courses on Fi.",
+    url: "/courses",
+  },
 };
 
 export default async function CoursesCataloguePage({
@@ -114,7 +123,7 @@ export default async function CoursesCataloguePage({
   return (
     <div className="relative overflow-hidden">
       {/* Cinematic 3D Header Banner */}
-      <section className="relative border-b border-slate-800/60 py-12 sm:py-16 overflow-hidden">
+      <section className="relative border-b border-slate-800/60 py-10 sm:py-16 overflow-hidden">
         <div className="hero-glow opacity-75" />
         <div className="absolute right-0 top-0 bottom-0 w-1/2 opacity-40 pointer-events-none hidden md:block">
           <Ambient3DCanvas variant="indigo" />
@@ -137,19 +146,19 @@ export default async function CoursesCataloguePage({
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
         {/* Quick Category Chips */}
         <ScrollReveal>
-          <div className="flex flex-wrap gap-2 mb-5">
+          <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-2 mb-5 pb-1">
             {COURSE_CATEGORIES.map((c) => {
               const isActive = (category || "all") === c.value;
               return (
                 <Link
                   key={c.value}
                   href={buildFilterHref(c.value)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all border ${
+                  className={`inline-flex items-center shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium transition-all border whitespace-nowrap ${
                     isActive
-                      ? "bg-indigo-600 text-white border-indigo-400 shadow-lg shadow-indigo-600/30 scale-[1.03]"
+                      ? "bg-indigo-600 text-white border-indigo-400 shadow-lg shadow-indigo-600/30 sm:scale-[1.03]"
                       : "bg-slate-900/75 text-slate-300 border-slate-800 hover:border-indigo-500/40 hover:text-white"
                   }`}
                 >

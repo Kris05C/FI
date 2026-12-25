@@ -370,7 +370,7 @@ export function Hero3DScene() {
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={handleMouseLeave}
-      className="relative w-full h-[380px] sm:h-[440px] lg:h-[490px] select-none"
+      className="relative w-full h-[270px] sm:h-[400px] lg:h-[490px] select-none"
       style={{ perspective: "1200px" }}
       aria-label="Interactive 3D Fi Engineering & AI Core Visualization"
     >
@@ -444,12 +444,12 @@ export function Hero3DScene() {
 
         {/* Center subtle core badge */}
         <div
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-950/80 border border-indigo-500/30 backdrop-blur-md absolute bottom-3 left-1/2 -translate-x-1/2 sm:bottom-6 sm:left-6 sm:translate-x-0 shadow-lg"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/80 border border-indigo-500/30 backdrop-blur-md absolute bottom-2 left-1/2 -translate-x-1/2 sm:bottom-6 sm:left-6 sm:translate-x-0 shadow-lg whitespace-nowrap"
           style={{ transform: "translateZ(26px)" }}
         >
-          <Sparkles className="w-3 h-3 text-amber-400" />
+          <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
           <span className="text-[10px] font-medium text-slate-200 tracking-wide">
-            Interactive 3D Core — Move Cursor
+            Interactive 3D Core
           </span>
         </div>
       </div>

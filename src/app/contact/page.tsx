@@ -12,18 +12,26 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Contact FI Support",
   description: "Contact FI about technology courses, AI subscriptions, billing, or technical issues.",
+  alternates: {
+    canonical: "/contact",
+  },
+  openGraph: {
+    title: "Contact FI Support | Fi",
+    description: "Contact FI about technology courses, AI subscriptions, billing, or technical issues.",
+    url: "/contact",
+  },
 };
 
 export default async function ContactPage() {
   const user = await getSessionUser();
 
   return (
-    <div className="relative min-h-[80vh] overflow-hidden">
+    <div className="relative min-h-[75dvh] overflow-hidden">
       <div className="absolute top-0 inset-x-0 h-80 pointer-events-none opacity-30">
         <Ambient3DCanvas variant="indigo" />
       </div>
 
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12 z-10">
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8 sm:space-y-12 z-10">
         <ScrollReveal direction="cinema">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="max-w-2xl">

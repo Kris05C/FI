@@ -7,6 +7,7 @@ import { ScrollReveal } from "@/components/ui/motion";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "Fi Privacy Policy — data protection, masked payment references, and retention standards.",
+  alternates: { canonical: "/legal/privacy" },
 };
 
 export default function PrivacyPolicyPage() {

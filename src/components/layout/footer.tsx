@@ -38,10 +38,10 @@ export function Footer() {
         className="h-[1px] w-full bg-gradient-to-r from-transparent via-indigo-500/45 to-transparent"
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-10 lg:gap-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-8 lg:gap-12">
           {/* Brand & Mission */}
-          <div className="md:col-span-2 space-y-4">
+          <div className="col-span-2 sm:col-span-3 md:col-span-2 space-y-4">
             <Link href="/" className="inline-flex items-center space-x-2.5 group">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-400 flex items-center justify-center font-black font-display text-white text-base shadow-lg shadow-indigo-600/30 group-hover:shadow-indigo-500/50 group-hover:scale-105 group-hover:-rotate-3 transition-all duration-300">
                 Fi
@@ -109,13 +109,13 @@ export function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-12 pt-8 border-t border-slate-800/50 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div className="mt-10 sm:mt-12 pt-6 sm:pt-8 border-t border-slate-800/50 flex flex-col sm:flex-row items-center justify-between text-center sm:text-left text-xs text-slate-500 gap-4">
           <div className="flex items-center space-x-1">
             <span>© {new Date().getFullYear()}</span>
             <span className="text-indigo-400 font-semibold">Fi</span>
             <span>· All rights reserved</span>
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2">
             <span className="inline-flex items-center text-slate-400">
               <Shield className="w-3 h-3 mr-1 text-emerald-400" />
               Paise-Precision Billing

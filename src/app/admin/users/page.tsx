@@ -57,7 +57,7 @@ export default async function AdminUsersPage() {
         <Card className="glass-panel">
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
+              <table className="w-full min-w-[660px] text-left text-xs text-slate-300">
                 <thead className="bg-slate-950/90 uppercase text-[10px] text-slate-400 border-b border-slate-800">
                   <tr>
                     <th className="py-3 px-4">User</th>

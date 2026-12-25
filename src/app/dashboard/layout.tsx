@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
@@ -9,6 +10,11 @@ import { SidebarNav, SidebarNavItem } from "@/components/layout/sidebar-nav";
 import { Tilt3DCard } from "@/components/ui/motion";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+  robots: { index: false, follow: false },
+};
 
 export default async function DashboardLayout({
   children,
@@ -33,8 +39,8 @@ export default async function DashboardLayout({
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-8 items-start">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 flex-1 w-full">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-5 md:gap-8 items-start">
         {/* Sidebar Navigation */}
         <aside className="md:col-span-1 space-y-5">
           {/* User Profile Card */}

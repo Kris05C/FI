@@ -45,10 +45,21 @@ export async function generateMetadata({
   return {
     title: course.title,
     description: course.subtitle,
+    alternates: {
+      canonical: `/courses/${slug}`,
+    },
     openGraph: {
       title: `${course.title} | Fi`,
       description: course.subtitle,
+      url: `/courses/${slug}`,
+      type: "website",
       images: [{ url: course.thumbnailUrl }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${course.title} | Fi`,
+      description: course.subtitle,
+      images: [course.thumbnailUrl],
     },
   };
 }
@@ -97,29 +108,53 @@ export default async function CourseDetailPage({
   }
 
   const totalLessons = course.modules.reduce((acc, m) => acc + m.lessons.length, 0);
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+  const courseJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: course.title,
+    description: course.subtitle || course.description,
+    url: `${appUrl}/courses/${course.slug}`,
+    provider: {
+      "@type": "Organization",
+      name: "Fi",
+      sameAs: appUrl,
+    },
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "INR",
+      price: (course.pricePaise / 100).toFixed(2),
+      availability: "https://schema.org/InStock",
+      url: `${appUrl}/courses/${course.slug}`,
+    },
+  };
 
   return (
     <div className="relative overflow-hidden">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(courseJsonLd) }}
+      />
       {/* Subtle 3D Top Atmosphere */}
       <div className="absolute top-0 inset-x-0 h-80 pointer-events-none opacity-35">
         <Ambient3DCanvas variant="indigo" />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 relative z-10">
         {/* Breadcrumb */}
-        <div className="flex items-center space-x-2 text-xs text-slate-400 mb-6 animate-fade-in">
-          <Link href="/courses" className="hover:text-white transition-colors">
+        <div className="flex items-center space-x-2 text-xs text-slate-400 mb-5 sm:mb-6 animate-fade-in min-w-0">
+          <Link href="/courses" className="hover:text-white transition-colors shrink-0">
             Courses
           </Link>
-          <span>/</span>
-          <span className="text-slate-200">{course.category}</span>
-          <span>/</span>
-          <span className="text-indigo-400 truncate">{course.title}</span>
+          <span className="shrink-0">/</span>
+          <span className="text-slate-200 shrink-0">{course.category}</span>
+          <span className="shrink-0">/</span>
+          <span className="text-indigo-400 truncate min-w-0">{course.title}</span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
           {/* Main Content Area (2 columns) */}
-          <div className="lg:col-span-2 space-y-10">
+          <div className="lg:col-span-2 min-w-0 space-y-8 sm:space-y-10">
             <ScrollReveal direction="cinema">
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -201,16 +236,16 @@ export default async function CourseDetailPage({
                         {module.lessons.map((lesson) => (
                           <div
                             key={lesson.id}
-                            className="p-4 flex items-center justify-between hover:bg-indigo-950/20 transition-colors"
+                            className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-indigo-950/20 transition-colors"
                           >
-                            <div className="flex items-center space-x-3">
+                            <div className="flex items-center space-x-3 min-w-0 flex-1">
                               {lesson.previewable ? (
                                 <PlayCircle className="w-4 h-4 text-indigo-400 shrink-0" />
                               ) : (
                                 <Lock className="w-4 h-4 text-slate-500 shrink-0" />
                               )}
-                              <div>
-                                <span className="text-sm font-medium text-slate-200">
+                              <div className="min-w-0">
+                                <span className="text-sm font-medium text-slate-200 block truncate sm:whitespace-normal">
                                   {lesson.title}
                                 </span>
                                 <div className="text-xs text-slate-400 font-mono">
@@ -219,7 +254,7 @@ export default async function CourseDetailPage({
                               </div>
                             </div>
 
-                            <div>
+                            <div className="shrink-0">
                               {lesson.previewable ? (
                                 <Link href={`/courses/${course.slug}/preview/${lesson.id}`}>
                                   <Badge variant="brand" className="hover:bg-indigo-500/25 cursor-pointer badge-shine">
@@ -248,11 +283,11 @@ export default async function CourseDetailPage({
             {/* Instructor Bio */}
             <ScrollReveal direction="cinema">
               <Tilt3DCard intensity={5} className="rounded-2xl">
-                <div className="glass-card rounded-2xl p-6 sm:p-8 flex items-start space-x-4">
+                <div className="glass-card rounded-2xl p-5 sm:p-8 flex flex-col sm:flex-row items-start gap-4">
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center font-bold font-display text-xl text-white shrink-0 shadow-lg shadow-indigo-600/30">
                     {course.instructorName?.[0] || "F"}
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs text-indigo-400 font-semibold uppercase tracking-wider font-display">
                       Instructor
                     </div>
@@ -272,8 +307,8 @@ export default async function CourseDetailPage({
           </div>
 
           {/* Sidebar Purchase & Enrollment Card (1 column) */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-24">
+          <div className="lg:col-span-1 min-w-0">
+            <div className="lg:sticky lg:top-24">
               <ScrollReveal direction="scale">
                 <Tilt3DCard intensity={6} className="rounded-2xl">
                   <div className="glass-panel rounded-2xl overflow-hidden shadow-2xl border-scan">

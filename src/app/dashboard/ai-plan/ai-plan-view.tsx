@@ -304,7 +304,7 @@ export function AIPlanView({
                       key={item.value}
                       type="button"
                       onClick={() => setService(item.value)}
-                      className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                      className={`px-3 py-2 min-h-[38px] rounded-lg text-xs font-medium border transition-colors ${
                         service === item.value
                           ? "bg-indigo-600/25 border-indigo-500/50 text-indigo-200"
                           : "bg-slate-950/70 border-slate-800 text-slate-400 hover:text-white"
@@ -323,14 +323,14 @@ export function AIPlanView({
                   className="w-full bg-slate-950/90 border border-slate-700 rounded-xl p-3.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
 
-                <div className="flex justify-between items-center">
+                <div className="flex flex-wrap justify-between items-center gap-2">
                   <span className="text-[11px] text-slate-500 font-mono">
                     Consumes 1 unit per analysis call
                   </span>
                   <Button
                     type="submit"
                     size="sm"
-                    className="btn-primary-glow btn-shimmer"
+                    className="btn-primary-glow btn-shimmer w-full sm:w-auto min-h-[40px]"
                     loading={submitting}
                     disabled={!prompt.trim()}
                   >
@@ -370,7 +370,7 @@ export function AIPlanView({
                   <div className="text-xs font-semibold text-slate-300">Recent Metered Usage</div>
                   <div className="divide-y divide-slate-800/60 border border-slate-800 rounded-xl bg-slate-950/60 text-xs">
                     {usageLogs.map((u) => (
-                      <div key={u.id} className="px-3 py-2 flex items-center justify-between">
+                      <div key={u.id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                         <span className="font-mono text-slate-300">{u.serviceName}</span>
                         <span className="text-slate-500">
                           {u.unitsConsumed} unit • {formatDateTime(u.timestamp)}

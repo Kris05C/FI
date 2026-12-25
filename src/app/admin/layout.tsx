@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
@@ -17,6 +18,11 @@ import { SidebarNav, SidebarNavItem } from "@/components/layout/sidebar-nav";
 import { Tilt3DCard } from "@/components/ui/motion";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Admin Console",
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminLayout({
   children,
@@ -55,9 +61,9 @@ export default async function AdminLayout({
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 flex-1 w-full">
       {/* Top Banner */}
-      <Tilt3DCard intensity={3} className="mb-6 rounded-2xl">
+      <Tilt3DCard intensity={3} className="mb-5 sm:mb-6 rounded-2xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel border-indigo-500/35 rounded-2xl p-4 border-scan">
           <div className="flex items-center space-x-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center font-bold text-white shadow-md shrink-0">

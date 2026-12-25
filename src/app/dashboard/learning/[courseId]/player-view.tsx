@@ -127,7 +127,7 @@ export function CoursePlayerView({
             </h1>
           </div>
 
-          <div className="text-right flex items-center space-x-3">
+          <div className="text-left sm:text-right flex items-center justify-between sm:justify-end space-x-3">
             <div>
               <div className="text-xs text-slate-400">Course Progress</div>
               <div className="text-lg font-bold font-display text-indigo-400">
@@ -242,17 +242,17 @@ export function CoursePlayerView({
             )}
 
             {/* Markdown / Notes Content */}
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-4">
               <h4 className="text-sm font-semibold font-display text-slate-200">
                 Lesson Notes &amp; Architecture Breakdown
               </h4>
-              <div className="bg-slate-950/90 p-6 rounded-xl border border-slate-800 text-xs sm:text-sm text-slate-300 whitespace-pre-wrap leading-relaxed font-mono">
+              <div className="bg-slate-950/90 p-4 sm:p-6 rounded-xl border border-slate-800 text-xs sm:text-sm text-slate-300 whitespace-pre-wrap break-words leading-relaxed font-mono overflow-x-auto">
                 {activeLesson?.contentMarkdown || "No lesson notes available."}
               </div>
             </div>
 
             {/* Previous / Next Lesson Footer */}
-            <div className="p-4 bg-slate-950/80 border-t border-slate-800 flex justify-between items-center">
+            <div className="p-4 bg-slate-950/80 border-t border-slate-800 flex flex-wrap justify-between items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -278,7 +278,7 @@ export function CoursePlayerView({
 
         {/* Curriculum Sidebar (1 col) */}
         <div className="lg:col-span-1 space-y-4">
-          <div className="glass-card rounded-2xl p-4 sticky top-24">
+          <div className="glass-card rounded-2xl p-4 lg:sticky lg:top-24">
             <h3 className="text-sm font-bold font-display text-white mb-3">
               Course Curriculum
             </h3>
