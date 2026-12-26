@@ -2,13 +2,26 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSessionUser, setSessionCookie } from "@/lib/auth/session";
 import { generatePublicId } from "@/lib/ids";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+import { enforceSameOrigin } from "@/lib/security/request-guard";
 import bcrypt from "bcryptjs";
 
 export async function PATCH(req: NextRequest) {
   try {
+    const originError = enforceSameOrigin(req);
+    if (originError) return originError;
+
     const session = await getSessionUser();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const rl = checkRateLimit(`profile:${session.id}`, 10, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many profile update requests. Please wait a minute." },
+        { status: 429 }
+      );
     }
 
     let body: Record<string, unknown>;

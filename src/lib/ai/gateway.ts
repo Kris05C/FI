@@ -142,7 +142,14 @@ export async function processAICall(
   // 1. Validate provider configuration before reserving quota
   const isProduction = process.env.NODE_ENV === "production";
   const aiProvider = (process.env.AI_PROVIDER || (isProduction ? "" : "MOCK")).toUpperCase();
-  const apiKey = process.env.AI_API_KEY || "";
+  const apiKey =
+    process.env.AI_API_KEY?.trim() ||
+    (aiProvider === "GEMINI"
+      ? process.env.GEMINI_API_KEY?.trim()
+      : aiProvider === "OPENAI"
+      ? process.env.OPENAI_API_KEY?.trim()
+      : "") ||
+    "";
 
   if (isProduction && (!["GEMINI", "OPENAI"].includes(aiProvider) || !apiKey)) {
     return {

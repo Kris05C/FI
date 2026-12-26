@@ -42,6 +42,24 @@ const AI_SERVICES = [
   { value: "TUTOR_CHAT", label: "Concept Tutor" },
 ] as const;
 
+const STARTER_PROMPTS = [
+  {
+    label: "Next.js RSC Caching",
+    service: "TUTOR_CHAT",
+    prompt: "Explain how Next.js 15 App Router Server Components handle dynamic data vs static caching with practical examples.",
+  },
+  {
+    label: "SQL Indexing Strategy",
+    service: "AI_CHAT",
+    prompt: "When should I use a composite B-tree index in PostgreSQL vs partial indexes for multi-tenant SaaS tables?",
+  },
+  {
+    label: "Review Webhook Security",
+    service: "AI_CODE_REVIEW",
+    prompt: "What are the critical security checks for verifying Razorpay HMAC-SHA256 webhooks idempotently?",
+  },
+] as const;
+
 export function AIPlanView({
   subscription,
   unitsUsed,
@@ -311,6 +329,23 @@ export function AIPlanView({
                       }`}
                     >
                       {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-slate-500 mr-1">Try prompt:</span>
+                  {STARTER_PROMPTS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setService(preset.service);
+                        setPrompt(preset.prompt);
+                      }}
+                      className="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/90 border border-slate-800 text-slate-300 hover:border-indigo-500/40 hover:text-white transition-colors"
+                    >
+                      {preset.label}
                     </button>
                   ))}
                 </div>

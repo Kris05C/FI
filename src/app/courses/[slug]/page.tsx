@@ -13,8 +13,6 @@ import { ScrollReveal, Tilt3DCard, Ambient3DCanvas } from "@/components/ui/motio
 import {
   Clock,
   ShieldCheck,
-  PlayCircle,
-  Lock,
   CheckCircle,
   ArrowRight,
   BookOpen,
@@ -22,6 +20,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { CourseCheckoutButton } from "./checkout-button";
+import { CurriculumAccordion } from "./curriculum-accordion";
 
 export const dynamic = "force-dynamic";
 
@@ -207,78 +206,13 @@ export default async function CourseDetailPage({
             </ScrollReveal>
 
             {/* Curriculum Breakdown */}
-            <div className="space-y-6">
-              <ScrollReveal>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-2xl font-bold font-display text-white">Curriculum Schedule</h2>
-                    <p className="text-xs text-slate-400 mt-1">
-                      {course.modules.length} Modules • {totalLessons} Comprehensive Lessons
-                    </p>
-                  </div>
-                </div>
-              </ScrollReveal>
-
-              <div className="space-y-4">
-                {course.modules.map((module, mIdx) => (
-                  <ScrollReveal key={module.id} delay={mIdx * 70}>
-                    <div className="glass-card rounded-2xl overflow-hidden">
-                      <div className="p-4 bg-slate-900/90 border-b border-slate-800/80 flex items-center justify-between">
-                        <span className="font-semibold font-display text-sm text-slate-100">
-                          {module.title}
-                        </span>
-                        <span className="text-xs text-slate-400 font-mono">
-                          {module.lessons.length} lessons
-                        </span>
-                      </div>
-
-                      <div className="divide-y divide-slate-800/60">
-                        {module.lessons.map((lesson) => (
-                          <div
-                            key={lesson.id}
-                            className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-indigo-950/20 transition-colors"
-                          >
-                            <div className="flex items-center space-x-3 min-w-0 flex-1">
-                              {lesson.previewable ? (
-                                <PlayCircle className="w-4 h-4 text-indigo-400 shrink-0" />
-                              ) : (
-                                <Lock className="w-4 h-4 text-slate-500 shrink-0" />
-                              )}
-                              <div className="min-w-0">
-                                <span className="text-sm font-medium text-slate-200 block truncate sm:whitespace-normal">
-                                  {lesson.title}
-                                </span>
-                                <div className="text-xs text-slate-400 font-mono">
-                                  {lesson.durationMinutes} min
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="shrink-0">
-                              {lesson.previewable ? (
-                                <Link href={`/courses/${course.slug}/preview/${lesson.id}`}>
-                                  <Badge variant="brand" className="hover:bg-indigo-500/25 cursor-pointer badge-shine">
-                                    Free Preview
-                                  </Badge>
-                                </Link>
-                              ) : isEnrolled ? (
-                                <Link href={`/dashboard/learning/${course.id}`}>
-                                  <Button variant="ghost" size="sm">
-                                    Open
-                                  </Button>
-                                </Link>
-                              ) : (
-                                <span className="text-xs text-slate-500">Enrol to Unlock</span>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </ScrollReveal>
-                ))}
-              </div>
-            </div>
+            <CurriculumAccordion
+              courseId={course.id}
+              courseSlug={course.slug}
+              modules={course.modules}
+              isEnrolled={isEnrolled}
+              totalLessons={totalLessons}
+            />
 
             {/* Instructor Bio */}
             <ScrollReveal direction="cinema">

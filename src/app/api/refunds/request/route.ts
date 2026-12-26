@@ -4,12 +4,25 @@ import { getSessionUser } from "@/lib/auth/session";
 import { formatPaise } from "@/lib/formatters";
 import { generatePublicId } from "@/lib/ids";
 import { sendRefundRequestAlertEmail } from "@/lib/email/mailer";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+import { enforceSameOrigin } from "@/lib/security/request-guard";
 
 export async function POST(req: NextRequest) {
   try {
+    const originError = enforceSameOrigin(req);
+    if (originError) return originError;
+
     const user = await getSessionUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const rl = checkRateLimit(`refund-req:${user.id}`, 10, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many refund requests. Please wait a minute." },
+        { status: 429 }
+      );
     }
 
     let body: unknown;

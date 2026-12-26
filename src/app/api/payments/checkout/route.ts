@@ -5,7 +5,10 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getPaymentAdapter, DemoSandboxPaymentAdapter } from "@/lib/payments/adapter";
 import { fulfilCompletedOrder } from "@/lib/payments/fulfilment";
 import { generatePublicId } from "@/lib/ids";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+import { enforceSameOrigin } from "@/lib/security/request-guard";
 import {
+  cancelRazorpaySubscription,
   createRazorpaySubscription,
   SUBSCRIPTION_AUTHORIZATION_TTL_SECONDS,
   validateRazorpayPlan,
@@ -13,11 +16,22 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
+    const originError = enforceSameOrigin(req);
+    if (originError) return originError;
+
     const user = await getSessionUser();
     if (!user) {
       return NextResponse.json(
         { error: "Authentication required to checkout" },
         { status: 401 }
+      );
+    }
+
+    const rl = checkRateLimit(`checkout:${user.id}`, 15, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many checkout requests. Please wait a minute and try again." },
+        { status: 429 }
       );
     }
 
@@ -144,22 +158,18 @@ export async function POST(req: NextRequest) {
 
     // 3. Process via Modular Payment Adapter
     const adapter = getPaymentAdapter();
-    if (itemType === "PLAN_SUBSCRIPTION" && adapter.name === "RAZORPAY") {
+    const providerPlanId =
+      itemType === "PLAN_SUBSCRIPTION" && resolvedPlan
+        ? safeInterval === "YEARLY"
+          ? resolvedPlan.razorpayYearlyPlanId
+          : resolvedPlan.razorpayMonthlyPlanId
+        : null;
+
+    if (itemType === "PLAN_SUBSCRIPTION" && adapter.name === "RAZORPAY" && providerPlanId) {
       if (!resolvedPlan || grossAmountPaise <= 0) {
         return NextResponse.json(
           { error: "A paid plan is required for recurring billing" },
           { status: 400 }
-        );
-      }
-
-      const providerPlanId =
-        safeInterval === "YEARLY"
-          ? resolvedPlan.razorpayYearlyPlanId
-          : resolvedPlan.razorpayMonthlyPlanId;
-      if (!providerPlanId) {
-        return NextResponse.json(
-          { error: "Recurring billing is not configured for this plan yet" },
-          { status: 503 }
         );
       }
 
@@ -175,24 +185,31 @@ export async function POST(req: NextRequest) {
         },
       });
       const now = Date.now();
-      const expiredCheckoutIds = existingSubscriptions
+      const staleCreatedIds = existingSubscriptions
         .filter(
           (subscription) =>
             subscription.status === "CREATED" &&
-            subscription.createdAt.getTime() <=
-              now - (SUBSCRIPTION_AUTHORIZATION_TTL_SECONDS + 300) * 1000
+            (subscription.createdAt.getTime() <=
+              now - (SUBSCRIPTION_AUTHORIZATION_TTL_SECONDS + 300) * 1000 ||
+              subscription.planId !== resolvedPlan.id ||
+              subscription.interval !== safeInterval)
         )
         .map((subscription) => subscription.id);
-      if (expiredCheckoutIds.length) {
+      if (staleCreatedIds.length) {
+        for (const sub of existingSubscriptions) {
+          if (staleCreatedIds.includes(sub.id) && sub.providerSubId) {
+            await cancelRazorpaySubscription(sub.providerSubId).catch(() => {});
+          }
+        }
         await prisma.subscription.updateMany({
-          where: { id: { in: expiredCheckoutIds }, status: "CREATED" },
+          where: { id: { in: staleCreatedIds }, status: "CREATED" },
           data: { status: "FAILED", checkoutLockUserId: null },
         });
       }
 
       const existingSubscription = existingSubscriptions.find(
         (subscription) =>
-          !expiredCheckoutIds.includes(subscription.id) &&
+          !staleCreatedIds.includes(subscription.id) &&
           (subscription.status !== "ACTIVE" ||
             subscription.currentPeriodEnd.getTime() > now) &&
           (subscription.plan.monthlyPricePaise > 0 ||
@@ -207,6 +224,7 @@ export async function POST(req: NextRequest) {
         ) {
           return NextResponse.json({
             success: true,
+            billingMode: "RECURRING",
             subscriptionCheckout: {
               provider: "RAZORPAY",
               subscriptionId: existingSubscription.providerSubId,
@@ -222,10 +240,18 @@ export async function POST(req: NextRequest) {
             },
           });
         }
-        return NextResponse.json(
-          { error: "You already have a subscription that must be managed first" },
-          { status: 409 }
-        );
+        if (
+          existingSubscription.status === "AUTHENTICATED" ||
+          existingSubscription.status === "PAST_DUE" ||
+          (existingSubscription.status === "ACTIVE" &&
+            existingSubscription.planId === resolvedPlan.id &&
+            existingSubscription.interval === safeInterval)
+        ) {
+          return NextResponse.json(
+            { error: "You already have an active or pending subscription for this plan." },
+            { status: 409 }
+          );
+        }
       }
 
       let localSubscription;
@@ -295,8 +321,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Prevent duplicate active subscription on the same plan & interval in DEMO_SANDBOX
-    if (itemType === "PLAN_SUBSCRIPTION" && resolvedPlan && adapter.name !== "RAZORPAY") {
+    // Prevent duplicate active subscription on the same plan & interval for fixed-term / sandbox passes
+    if (itemType === "PLAN_SUBSCRIPTION" && resolvedPlan) {
       const activeSamePlan = await prisma.subscription.findFirst({
         where: {
           userId: user.id,

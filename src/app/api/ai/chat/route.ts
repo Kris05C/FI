@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { processAICall } from "@/lib/ai/gateway";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { enforceSameOrigin } from "@/lib/security/request-guard";
 
 const ALLOWED_SERVICES = new Set([
   "AI_CHAT",
@@ -12,6 +13,9 @@ const ALLOWED_SERVICES = new Set([
 
 export async function POST(req: NextRequest) {
   try {
+    const originError = enforceSameOrigin(req);
+    if (originError) return originError;
+
     const user = await getSessionUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

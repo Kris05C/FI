@@ -14,6 +14,8 @@ import {
 } from "@/lib/permissions/rbac";
 import { isBootstrapAdminEmail } from "@/lib/auth/session";
 import { isSafeHttpUrl, isSafeThumbnailUrl } from "@/lib/security/urls";
+import { isSameOriginRequest } from "@/lib/security/request-guard";
+import { NextRequest } from "next/server";
 import { getGoogleAuthUrl } from "@/lib/auth/google";
 import {
   DemoSandboxPaymentAdapter,
@@ -248,6 +250,32 @@ async function runAcceptanceTests() {
   assert(isSafeHttpUrl("javascript:alert(1)") === false, "javascript: URL is rejected");
   assert(isSafeThumbnailUrl("/founder.jpg") === true, "Root-relative thumbnail path is allowed");
   assert(isSafeThumbnailUrl("//evil.com/x.png") === false, "Protocol-relative thumbnail path is rejected");
+
+  // 8. Same-Origin CSRF Request Guard
+  console.log("\n--- 8. Same-Origin CSRF Protection ---");
+  const sameOriginReq = new NextRequest("https://fi.example.com/api/payments/checkout", {
+    method: "POST",
+    headers: {
+      host: "fi.example.com",
+      origin: "https://fi.example.com",
+    },
+  });
+  const crossOriginReq = new NextRequest("https://fi.example.com/api/payments/checkout", {
+    method: "POST",
+    headers: {
+      host: "fi.example.com",
+      origin: "https://evil.attacker.com",
+    },
+  });
+  const webhookNoOriginReq = new NextRequest("https://fi.example.com/api/webhooks/payment", {
+    method: "POST",
+    headers: {
+      host: "fi.example.com",
+    },
+  });
+  assert(isSameOriginRequest(sameOriginReq) === true, "Same-origin POST request passes guard");
+  assert(isSameOriginRequest(crossOriginReq) === false, "Cross-origin POST request is blocked");
+  assert(isSameOriginRequest(webhookNoOriginReq) === true, "Server/non-Origin request passes guard");
 
   console.log(`\n=========================================`);
   console.log(`Acceptance Test Summary: ${passed} Passed, ${failed} Failed`);

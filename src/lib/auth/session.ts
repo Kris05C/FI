@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { SessionUser } from "@/types";
+import { prisma, isPostgresUrlConfigured } from "@/lib/db/prisma";
 
 const COOKIE_NAME = "fi_session";
 
@@ -94,7 +95,30 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
   if (!token) return null;
-  return verifySessionToken(token);
+  const session = await verifySessionToken(token);
+  if (!session) return null;
+
+  if (!isPostgresUrlConfigured()) {
+    return session;
+  }
+
+  try {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: session.id },
+      select: { id: true, name: true, email: true, role: true },
+    });
+    if (!dbUser) {
+      return null;
+    }
+    return {
+      id: dbUser.id,
+      name: dbUser.name,
+      email: dbUser.email,
+      role: dbUser.role as SessionUser["role"],
+    };
+  } catch {
+    return session;
+  }
 }
 
 export async function setSessionCookie(user: SessionUser) {

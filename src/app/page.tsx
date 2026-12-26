@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { prisma, isPostgresUrlConfigured } from "@/lib/db/prisma";
 import { formatPaise } from "@/lib/formatters";
 import { BRAND_CONFIG } from "@/config/brand";
+import { COURSE_CATEGORIES } from "@/config/courses";
 import { FounderAvatar } from "@/components/ui/founder-avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -130,7 +131,7 @@ export default async function HomePage() {
       [featuredCourses, popularPlan] = await Promise.all([
         prisma.course.findMany({
           where: { published: true },
-          take: 3,
+          take: 6,
           orderBy: { createdAt: "desc" },
         }),
         prisma.plan.findUnique({
@@ -266,6 +267,19 @@ export default async function HomePage() {
             </div>
           </ScrollReveal>
 
+          {/* Interactive Track Jump Chips */}
+          <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-2 mb-7 pb-1">
+            {COURSE_CATEGORIES.map((c) => (
+              <Link
+                key={c.value}
+                href={c.value === "all" ? "/courses" : `/courses?category=${encodeURIComponent(c.value)}`}
+                className="inline-flex items-center shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-900/75 text-slate-300 border border-slate-800 hover:border-indigo-500/45 hover:text-white transition-colors whitespace-nowrap"
+              >
+                {c.label}
+              </Link>
+            ))}
+          </div>
+
           {featuredCourses.length === 0 ? (
             <div className="text-center py-16 text-slate-400 glass-card rounded-2xl p-8 max-w-xl mx-auto">
               {catalogUnavailable
@@ -273,9 +287,9 @@ export default async function HomePage() {
                 : "Courses are being prepared. Check back soon!"}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-7">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7">
               {featuredCourses.map((course, i) => (
-                <ScrollReveal key={course.id} delay={i * 120} direction="cinema">
+                <ScrollReveal key={course.id} delay={i * 70} direction="cinema">
                   <Link href={`/courses/${course.slug}`} className="group block h-full">
                     <Tilt3DCard className="h-full rounded-2xl" intensity={8}>
                       <Card className="h-full flex flex-col border-slate-800 glass-card">
@@ -284,7 +298,7 @@ export default async function HomePage() {
                             src={course.thumbnailUrl}
                             alt={course.title}
                             fill
-                            sizes="(max-width: 768px) 100vw, 33vw"
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                             className="object-cover group-hover:scale-110 transition-transform duration-700"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
@@ -293,6 +307,13 @@ export default async function HomePage() {
                               {course.category}
                             </Badge>
                           </div>
+                          {course.pricePaise === 0 && (
+                            <div className="absolute top-3 right-3">
+                              <Badge variant="success" className="text-[10px] badge-shine">
+                                FREE
+                              </Badge>
+                            </div>
+                          )}
                           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-slate-200">
                             <Badge variant="neutral" className="text-[10px]">
                               {course.level}
@@ -320,7 +341,7 @@ export default async function HomePage() {
                         <CardFooter className="flex items-center justify-between pt-3 mt-auto border-t border-slate-800/60">
                           <div className="flex items-baseline gap-2">
                             <div className="text-lg font-bold font-display text-white">
-                              {formatPaise(course.pricePaise)}
+                              {course.pricePaise === 0 ? "Free" : formatPaise(course.pricePaise)}
                             </div>
                             {course.originalPricePaise > course.pricePaise && (
                               <div className="text-xs line-through text-slate-500">

@@ -38,30 +38,34 @@ export function ScrollReveal({
           observer.disconnect();
         }
       },
-      { threshold: 0.01, rootMargin: "120px 0px 120px 0px" }
+      { threshold: 0.01, rootMargin: "220px 0px 220px 0px" }
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    const fallbackId = window.setTimeout(() => setVisible(true), 450);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(fallbackId);
+    };
   }, []);
 
   const hiddenTransforms: Record<string, string> = {
-    up: "opacity-0 translate-y-4",
-    down: "opacity-0 -translate-y-4",
-    left: "opacity-0 -translate-x-4",
-    right: "opacity-0 translate-x-4",
-    scale: "opacity-0 scale-[0.97]",
-    cinema: "opacity-0 translate-y-4 scale-[0.98]",
+    up: "opacity-0 translate-y-3",
+    down: "opacity-0 -translate-y-3",
+    left: "opacity-0 -translate-x-3",
+    right: "opacity-0 translate-x-3",
+    scale: "opacity-0 scale-[0.98]",
+    cinema: "opacity-0 translate-y-3 scale-[0.985]",
   };
 
   return (
     <div
       ref={ref}
       style={{
-        transitionDelay: `${Math.min(delay, 180)}ms`,
+        transitionDelay: `${Math.min(delay, 120)}ms`,
         transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
       }}
-      className={`transition-all duration-300 ${
+      className={`transition-all duration-200 ${
         visible
           ? "opacity-100 translate-y-0 translate-x-0 scale-100"
           : hiddenTransforms[direction]
@@ -285,21 +289,21 @@ export function CinematicBackdrop() {
 
   return (
     <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-      {/* Ambient Aurora Orbs */}
+      {/* Lightweight Ambient Aurora Orbs (desktop only for 60fps mobile scrolling) */}
       <div
-        className="absolute -top-48 left-1/4 w-[520px] h-[520px] rounded-full blur-[90px] opacity-20 animate-float-slow will-change-transform"
+        className="hidden md:block absolute -top-48 left-1/4 w-[520px] h-[520px] rounded-full blur-[90px] opacity-20 animate-float-slow will-change-transform"
         style={{ background: "radial-gradient(circle, rgba(99,102,241,0.55) 0%, transparent 70%)" }}
       />
       <div
-        className="absolute top-1/3 -right-40 w-[440px] h-[440px] rounded-full blur-[90px] opacity-15 animate-float-slow delay-400 will-change-transform"
+        className="hidden md:block absolute top-1/3 -right-40 w-[440px] h-[440px] rounded-full blur-[90px] opacity-15 animate-float-slow delay-400 will-change-transform"
         style={{ background: "radial-gradient(circle, rgba(139,92,246,0.5) 0%, transparent 70%)" }}
       />
       <div
-        className="absolute -bottom-48 left-1/3 w-[460px] h-[460px] rounded-full blur-[96px] opacity-15 animate-float-slow delay-700 will-change-transform"
+        className="hidden md:block absolute -bottom-48 left-1/3 w-[460px] h-[460px] rounded-full blur-[96px] opacity-15 animate-float-slow delay-700 will-change-transform"
         style={{ background: "radial-gradient(circle, rgba(16,185,129,0.45) 0%, transparent 70%)" }}
       />
       {/* Interactive Cursor Ambient Glow */}
-      <div ref={spotlightRef} className="absolute inset-0 transition-opacity duration-500" />
+      <div ref={spotlightRef} className="hidden md:block absolute inset-0 transition-opacity duration-500" />
     </div>
   );
 }

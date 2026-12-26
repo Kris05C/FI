@@ -61,7 +61,7 @@ export function PricingView({
       return;
     }
     if (plan.slug === "free") {
-      router.push("/dashboard");
+      router.push("/dashboard/ai-plan");
       return;
     }
     router.push(`/payment?planId=${encodeURIComponent(plan.id)}&interval=${encodeURIComponent(interval)}`);
@@ -111,7 +111,9 @@ export function PricingView({
         {plans.map((plan, idx) => {
           const pricePaise =
             interval === "YEARLY" ? plan.yearlyPricePaise : plan.monthlyPricePaise;
-          const isCurrent = currentSubscription?.planId === plan.id;
+          const isCurrent =
+            currentSubscription?.planId === plan.id ||
+            (isLoggedIn && !currentSubscription && plan.slug === "free");
           const features = planFeatures.get(plan.id) || [];
 
           return (

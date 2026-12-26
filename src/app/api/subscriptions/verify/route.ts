@@ -6,6 +6,8 @@ import {
   fetchRazorpaySubscription,
   verifyRazorpaySubscriptionSignature,
 } from "@/lib/payments/razorpay-subscriptions";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+import { enforceSameOrigin } from "@/lib/security/request-guard";
 
 function computePeriodEnd(start: Date, interval: string): Date {
   const end = new Date(start);
@@ -19,9 +21,20 @@ function computePeriodEnd(start: Date, interval: string): Date {
 
 export async function POST(req: NextRequest) {
   try {
+    const originError = enforceSameOrigin(req);
+    if (originError) return originError;
+
     const user = await getSessionUser();
     if (!user) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+
+    const rl = checkRateLimit(`sub-verify:${user.id}`, 15, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many verification attempts. Please wait a minute." },
+        { status: 429 }
+      );
     }
 
     let body: Record<string, unknown>;
